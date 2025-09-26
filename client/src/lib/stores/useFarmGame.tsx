@@ -8,6 +8,8 @@ interface FarmGameState {
   isInitialized: boolean;
   pressedKeys: Set<string>;
   isPaused: boolean;
+  showStartModal: boolean;
+  selectedArea: string;
   
   // Actions
   initializeGame: () => void;
@@ -25,6 +27,10 @@ interface FarmGameState {
   pauseGame: () => void;
   resumeGame: () => void;
   resetGame: () => void;
+  showStartScreen: () => void;
+  hideStartScreen: () => void;
+  selectArea: (area: string) => void;
+  endGame: () => void;
 }
 
 export const useFarmGame = create<FarmGameState>()(
@@ -33,6 +39,8 @@ export const useFarmGame = create<FarmGameState>()(
     isInitialized: false,
     pressedKeys: new Set<string>(),
     isPaused: false,
+    showStartModal: true,
+    selectedArea: '',
 
     initializeGame: () => {
       console.log('Initializing farm game...');
@@ -474,6 +482,30 @@ export const useFarmGame = create<FarmGameState>()(
             }
           }
         };
+      });
+    },
+
+    showStartScreen: () => {
+      set({ showStartModal: true, isInitialized: false });
+    },
+
+    hideStartScreen: () => {
+      set({ showStartModal: false });
+    },
+
+    selectArea: (area: string) => {
+      set({ selectedArea: area });
+      // Initialize game with selected area (all areas use same map for now)
+      get().initializeGame();
+      get().hideStartScreen();
+    },
+
+    endGame: () => {
+      set({ 
+        showStartModal: true, 
+        isInitialized: false, 
+        isPaused: false,
+        selectedArea: '' 
       });
     }
   }))

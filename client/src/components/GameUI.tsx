@@ -41,8 +41,19 @@ const TimeControlButton: React.FC<{
   </button>
 );
 
+// Function to get area display name
+const getAreaDisplayName = (areaId: string): string => {
+  const areaMap: { [key: string]: string } = {
+    'fukushima-munokawa': 'ふくしま（むのかい）',
+    'fukushima-iwaki': 'ふくしま（いわき）',
+    'toyama-imizu': 'とやま（いみず）',
+    'ehime-uwajima': 'えひめ（うわじま）'
+  };
+  return areaMap[areaId] || 'ふくしまけん';
+};
+
 const GameUI: React.FC = () => {
-  const { gameState, isPaused, pauseGame, resumeGame, resetGame } = useFarmGame();
+  const { gameState, isPaused, pauseGame, resumeGame, resetGame, selectedArea, endGame } = useFarmGame();
 
   if (!gameState) return null;
 
@@ -82,7 +93,7 @@ const GameUI: React.FC = () => {
         </h2>
         
         <div style={{ marginBottom: '8px' }}>
-          <strong>えりあ：</strong>ふくしまけん
+          <strong>えりあ：</strong>{getAreaDisplayName(selectedArea)}
         </div>
         
         <div style={{ marginBottom: '8px' }}>
@@ -211,6 +222,11 @@ const GameUI: React.FC = () => {
               label="⏹" 
               onClick={resetGame}
               title="りせっと"
+            />
+            <TimeControlButton 
+              label="🚪" 
+              onClick={endGame}
+              title="ゲームしゅうりょう"
             />
           </div>
           

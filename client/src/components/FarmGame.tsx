@@ -1,6 +1,7 @@
 import React, { useEffect, useCallback } from 'react';
 import GameCanvas from './GameCanvas';
 import GameUI from './GameUI';
+import StartModal from './StartModal';
 import { useFarmGame } from '../lib/stores/useFarmGame';
 
 const FarmGame: React.FC = () => {
@@ -59,6 +60,7 @@ const FarmGame: React.FC = () => {
     }}>
       <GameCanvas />
       <GameUI />
+      <StartModal />
     </div>
   );
 };
