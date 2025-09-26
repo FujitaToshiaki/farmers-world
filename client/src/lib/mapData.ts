@@ -37,7 +37,8 @@ export function createTileFromLayout(
         type: 'water',
         crop: null,
         weed: false,
-        tree: false
+        tree: false,
+        height: 0  // Water is at lowest level
       };
     }
   }
@@ -50,7 +51,8 @@ export function createTileFromLayout(
         type: 'soil',
         crop: null,
         weed: false,
-        tree: false
+        tree: false,
+        height: 1  // Farmland is slightly elevated
       };
     }
   }
@@ -60,7 +62,8 @@ export function createTileFromLayout(
     type: 'grass',
     crop: null,
     weed: false,
-    tree: false
+    tree: false,
+    height: 1  // Grass areas are at base level
   };
 
   // Add initial weeds

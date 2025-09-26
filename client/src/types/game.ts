@@ -15,6 +15,7 @@ export interface MapTile {
   crop: Crop | null;
   weed: boolean;
   tree: boolean;
+  height: number; // Height level for quarter-view 3D rendering (0-3)
   neighborMask?: number; // 8-bit mask for neighbor-aware rendering
 }
 

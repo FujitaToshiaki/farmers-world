@@ -2,11 +2,52 @@ import React, { useRef, useEffect, useCallback } from 'react';
 import { useFarmGame } from '../lib/stores/useFarmGame';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT } from '../lib/gameEngine';
 
+// Quarter-view constants
+const QUARTER_VIEW = {
+  TILE_WIDTH: 48,    // Width of tile in isometric view
+  TILE_HEIGHT: 24,   // Height of tile in isometric view  
+  TILE_DEPTH: 16,    // Visual depth/thickness of tiles
+  OFFSET_X: CANVAS_WIDTH / 2,  // Center the map horizontally
+  OFFSET_Y: 50       // Vertical offset from top
+};
+
 const GameCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { gameState, handleCanvasClick } = useFarmGame();
 
-  // Handle canvas clicks for planting/harvesting/weed removal
+  // Convert grid coordinates to quarter-view screen coordinates with camera centering
+  const gridToScreen = useCallback((gridX: number, gridY: number, height: number = 0) => {
+    const player = gameState.player;
+    
+    // Calculate camera offset to center on player
+    const cameraOffsetX = (player.x - player.y) * (QUARTER_VIEW.TILE_WIDTH / 2);
+    const cameraOffsetY = (player.x + player.y) * (QUARTER_VIEW.TILE_HEIGHT / 2);
+    
+    // Apply quarter-view transformation with camera centering
+    const screenX = QUARTER_VIEW.OFFSET_X + (gridX - gridY) * (QUARTER_VIEW.TILE_WIDTH / 2) - cameraOffsetX;
+    const screenY = QUARTER_VIEW.OFFSET_Y + (gridX + gridY) * (QUARTER_VIEW.TILE_HEIGHT / 2) - cameraOffsetY - height * QUARTER_VIEW.TILE_DEPTH;
+    return { screenX, screenY };
+  }, [gameState.player]);
+
+  // Convert screen coordinates to grid coordinates (for click handling) with camera offset
+  const screenToGrid = useCallback((screenX: number, screenY: number) => {
+    const player = gameState.player;
+    
+    // Calculate camera offset to match gridToScreen
+    const cameraOffsetX = (player.x - player.y) * (QUARTER_VIEW.TILE_WIDTH / 2);
+    const cameraOffsetY = (player.x + player.y) * (QUARTER_VIEW.TILE_HEIGHT / 2);
+    
+    // Adjust screen coordinates for camera offset
+    const offsetX = screenX - QUARTER_VIEW.OFFSET_X + cameraOffsetX;
+    const offsetY = screenY - QUARTER_VIEW.OFFSET_Y + cameraOffsetY;
+    
+    const gridX = Math.round((offsetX / (QUARTER_VIEW.TILE_WIDTH / 2) + offsetY / (QUARTER_VIEW.TILE_HEIGHT / 2)) / 2);
+    const gridY = Math.round((offsetY / (QUARTER_VIEW.TILE_HEIGHT / 2) - offsetX / (QUARTER_VIEW.TILE_WIDTH / 2)) / 2);
+    
+    return { gridX, gridY };
+  }, [gameState.player]);
+
+  // Handle canvas clicks for planting/harvesting/weed removal (updated for quarter-view)
   const handleClick = useCallback((event: React.MouseEvent<HTMLCanvasElement>) => {
     if (!canvasRef.current) return;
 
@@ -14,380 +55,368 @@ const GameCanvas: React.FC = () => {
     const scaleX = canvasRef.current.width / rect.width;
     const scaleY = canvasRef.current.height / rect.height;
     
-    const x = (event.clientX - rect.left) * scaleX;
-    const y = (event.clientY - rect.top) * scaleY;
+    const screenX = (event.clientX - rect.left) * scaleX;
+    const screenY = (event.clientY - rect.top) * scaleY;
     
-    const tileX = Math.floor(x / TILE_SIZE);
-    const tileY = Math.floor(y / TILE_SIZE);
+    const { gridX, gridY } = screenToGrid(screenX, screenY);
     
-    handleCanvasClick(tileX, tileY);
-  }, [handleCanvasClick]);
+    // Validate grid coordinates are within map bounds
+    if (gameState && gridX >= 0 && gridX < gameState.map.width && gridY >= 0 && gridY < gameState.map.height) {
+      handleCanvasClick(gridX, gridY);
+    }
+  }, [handleCanvasClick, screenToGrid, gameState]);
 
-  // Draw EarthBound-style tile with warmth, roundedness, and quarter-view depth
-  const drawDetailedTile = useCallback((ctx: CanvasRenderingContext2D, x: number, y: number, tile: any) => {
-    const pixelX = x * TILE_SIZE;
-    const pixelY = y * TILE_SIZE;
+  // Draw quarter-view isometric tile with EarthBound style and 3D depth
+  const drawQuarterViewTile = useCallback((ctx: CanvasRenderingContext2D, x: number, y: number, tile: any) => {
+    const tileHeight = tile.height || 0;
+    const { screenX, screenY } = gridToScreen(x, y, tileHeight);
     const tileType = tile.type;
-    const mask = tile.neighborMask || 0;
 
-    // Define warm EarthBound-inspired color palettes
+    // Define warm EarthBound-inspired color palettes with 3D shading
     const palettes = {
       grass: {
-        base: '#5f8b57',
+        top: '#5f8b57',
+        left: '#4a7549',
+        right: '#3f6a3e',
         highlight: '#8fbf6a',
-        shadow: '#3f6a3e',
-        accent: '#7fa36f'
+        shadow: '#2f4a2e'
       },
       soil: {
-        base: '#7a4a2a', 
+        top: '#7a4a2a',
+        left: '#653e24',
+        right: '#4f2f1a',
         highlight: '#a0643a',
-        shadow: '#4f2f1a',
-        accent: '#8b5a3a'
+        shadow: '#3a251a'
       },
       water: {
-        base: '#4682b4',
+        top: '#4682b4',
+        left: '#3b6f96',
+        right: '#2c5a8a',
         highlight: '#6ba3d6',
-        shadow: '#2c5a8a',
-        accent: '#5b95c4'
+        shadow: '#1e3f5c'
       },
       path: {
-        base: '#c89a6a',
-        highlight: '#e3bf86', 
-        shadow: '#8a6846',
-        accent: '#d4a876'
+        top: '#c89a6a',
+        left: '#b58554',
+        right: '#8a6846',
+        highlight: '#e3bf86',
+        shadow: '#6a4e36'
       }
     };
 
     const palette = palettes[tileType as keyof typeof palettes] || palettes.grass;
 
-    // Draw base tile with rounded corners and depth
-    ctx.fillStyle = palette.base;
-    ctx.fillRect(pixelX, pixelY, TILE_SIZE, TILE_SIZE);
+    // Draw 3D isometric tile with proper quarter-view perspective
+    const tileW = QUARTER_VIEW.TILE_WIDTH;
+    const tileH = QUARTER_VIEW.TILE_HEIGHT;
+    const depth = QUARTER_VIEW.TILE_DEPTH;
 
-    // Add quarter-view depth: top-left highlight
+    // Define diamond shape points for isometric tile top
+    const topPoints = [
+      [screenX, screenY],                    // top point
+      [screenX + tileW/2, screenY + tileH/2], // right point
+      [screenX, screenY + tileH],            // bottom point
+      [screenX - tileW/2, screenY + tileH/2]  // left point
+    ];
+
+    // Draw tile top (diamond shape)
+    ctx.fillStyle = palette.top;
+    ctx.beginPath();
+    ctx.moveTo(topPoints[0][0], topPoints[0][1]);
+    for (let i = 1; i < topPoints.length; i++) {
+      ctx.lineTo(topPoints[i][0], topPoints[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Draw left side (if tile has height)
+    if (tileHeight > 0) {
+      ctx.fillStyle = palette.left;
+      ctx.beginPath();
+      ctx.moveTo(screenX - tileW/2, screenY + tileH/2);
+      ctx.lineTo(screenX - tileW/2, screenY + tileH/2 + depth);
+      ctx.lineTo(screenX, screenY + tileH + depth);
+      ctx.lineTo(screenX, screenY + tileH);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Draw right side (if tile has height)
+    if (tileHeight > 0) {
+      ctx.fillStyle = palette.right;
+      ctx.beginPath();
+      ctx.moveTo(screenX + tileW/2, screenY + tileH/2);
+      ctx.lineTo(screenX + tileW/2, screenY + tileH/2 + depth);
+      ctx.lineTo(screenX, screenY + tileH + depth);
+      ctx.lineTo(screenX, screenY + tileH);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Add tile-specific textures on top surface
     ctx.fillStyle = palette.highlight;
-    ctx.fillRect(pixelX, pixelY, TILE_SIZE - 2, 2); // Top edge
-    ctx.fillRect(pixelX, pixelY, 2, TILE_SIZE - 2); // Left edge
-    
-    // Bottom-right shadow for depth
-    ctx.fillStyle = palette.shadow;
-    ctx.fillRect(pixelX + 2, pixelY + TILE_SIZE - 2, TILE_SIZE - 2, 2); // Bottom edge
-    ctx.fillRect(pixelX + TILE_SIZE - 2, pixelY + 2, 2, TILE_SIZE - 2); // Right edge
-
-    // Add tile-specific textures with warmth
     switch (tileType) {
       case 'grass':
-        // Grass tufts with organic placement
-        ctx.fillStyle = palette.accent;
-        for (let i = 0; i < 8; i++) {
-          const tuftX = pixelX + (i % 4) * 8 + 4;
-          const tuftY = pixelY + Math.floor(i / 4) * 12 + 6;
-          ctx.fillRect(tuftX, tuftY, 2, 3);
-          ctx.fillRect(tuftX + 1, tuftY - 1, 1, 2);
-        }
-        
-        // Small organic grass details
-        ctx.fillStyle = palette.highlight;
-        for (let i = 0; i < 6; i++) {
-          const detailX = pixelX + (i * 5) + 3;
-          const detailY = pixelY + ((i * 7) % 20) + 8;
-          ctx.fillRect(detailX, detailY, 1, 2);
-        }
-        break;
-        
-      case 'path':
-        // Path stones with organic shapes
-        ctx.fillStyle = palette.accent;
-        for (let i = 0; i < 12; i++) {
-          const stoneX = pixelX + (i % 4) * 8 + 2;
-          const stoneY = pixelY + Math.floor(i / 4) * 8 + 4;
-          ctx.fillRect(stoneX, stoneY, 3, 2);
-          if (i % 3 === 0) {
-            ctx.fillRect(stoneX + 1, stoneY + 2, 2, 1);
-          }
-        }
-        
-        // Path worn texture
-        ctx.fillStyle = palette.shadow;
-        for (let i = 0; i < 6; i++) {
-          const lineX = pixelX + (i * 5) + 1;
-          const lineY = pixelY + 10 + (i % 3) * 6;
-          ctx.fillRect(lineX, lineY, 4, 1);
-        }
-        break;
-        
-      case 'soil':
-        // Tilled soil furrows
-        ctx.fillStyle = palette.accent;
+        // Grass texture on diamond surface
         for (let i = 0; i < 4; i++) {
-          const furrowY = pixelY + i * 6 + 4;
-          ctx.fillRect(pixelX + 2, furrowY, TILE_SIZE - 4, 2);
-          ctx.fillRect(pixelX + 4, furrowY + 2, TILE_SIZE - 8, 1);
-        }
-        
-        // Soil clumps
-        ctx.fillStyle = palette.shadow;
-        for (let i = 0; i < 8; i++) {
-          const clumpX = pixelX + (i % 4) * 7 + 3;
-          const clumpY = pixelY + Math.floor(i / 4) * 12 + 6;
-          ctx.fillRect(clumpX, clumpY, 2, 2);
-          ctx.fillRect(clumpX + 1, clumpY + 1, 1, 1);
+          const offsetX = (i % 2 - 0.5) * 8;
+          const offsetY = (Math.floor(i / 2) - 0.5) * 6;
+          ctx.fillRect(screenX + offsetX - 1, screenY + tileH/2 + offsetY, 2, 2);
         }
         break;
-        
+      case 'soil':
+        // Soil furrows
+        ctx.fillRect(screenX - 8, screenY + tileH/2 - 2, 16, 1);
+        ctx.fillRect(screenX - 6, screenY + tileH/2 + 2, 12, 1);
+        break;
       case 'water':
-        // Water waves with organic movement
-        ctx.fillStyle = palette.accent;
-        for (let i = 0; i < 6; i++) {
-          const waveX = pixelX + (i * 5) + 2;
-          const waveY = pixelY + 8 + (i % 3) * 6;
-          ctx.fillRect(waveX, waveY, 4, 2);
-          ctx.fillRect(waveX + 1, waveY + 2, 2, 1);
+        // Water reflection
+        ctx.globalAlpha = 0.6;
+        ctx.fillRect(screenX - 4, screenY + tileH/2 - 1, 8, 2);
+        ctx.globalAlpha = 1.0;
+        break;
+      case 'path':
+        // Path stones
+        for (let i = 0; i < 3; i++) {
+          const offsetX = (i - 1) * 6;
+          ctx.fillRect(screenX + offsetX - 1, screenY + tileH/2, 2, 1);
         }
-        
-        // Water reflections and depth
-        ctx.fillStyle = palette.highlight;
-        ctx.fillRect(pixelX + 4, pixelY + 4, 8, 1);
-        ctx.fillRect(pixelX + 10, pixelY + 12, 6, 1);
-        ctx.fillRect(pixelX + 6, pixelY + 20, 4, 1);
-        
-        // Deep water shadows
-        ctx.fillStyle = palette.shadow;
-        ctx.fillRect(pixelX + 2, pixelY + 28, TILE_SIZE - 4, 2);
-        ctx.fillRect(pixelX + 28, pixelY + 4, 2, TILE_SIZE - 8);
         break;
     }
+  }, [gridToScreen]);
 
-    // Draw rounded borders where this tile meets different tile types
-    drawRoundedBorders(ctx, pixelX, pixelY, mask, palette);
-  }, []);
-
-  // Helper function to draw rounded borders for smooth transitions
-  const drawRoundedBorders = useCallback((ctx: CanvasRenderingContext2D, pixelX: number, pixelY: number, mask: number, palette: any) => {
-    // Check if we need rounded corners (when neighbor is different type)
-    const hasNorth = (mask & 1) !== 0;
-    const hasEast = (mask & 4) !== 0;
-    const hasSouth = (mask & 16) !== 0;
-    const hasWest = (mask & 64) !== 0;
-
-    ctx.fillStyle = palette.accent;
-    const cornerRadius = 4;
-
-    // Top-left corner
-    if (!hasNorth && !hasWest) {
-      ctx.beginPath();
-      ctx.arc(pixelX + cornerRadius, pixelY + cornerRadius, cornerRadius, Math.PI, 1.5 * Math.PI);
-      ctx.fill();
-    }
-
-    // Top-right corner  
-    if (!hasNorth && !hasEast) {
-      ctx.beginPath();
-      ctx.arc(pixelX + TILE_SIZE - cornerRadius, pixelY + cornerRadius, cornerRadius, 1.5 * Math.PI, 0);
-      ctx.fill();
-    }
-
-    // Bottom-left corner
-    if (!hasSouth && !hasWest) {
-      ctx.beginPath();
-      ctx.arc(pixelX + cornerRadius, pixelY + TILE_SIZE - cornerRadius, cornerRadius, 0.5 * Math.PI, Math.PI);
-      ctx.fill();
-    }
-
-    // Bottom-right corner
-    if (!hasSouth && !hasEast) {
-      ctx.beginPath();
-      ctx.arc(pixelX + TILE_SIZE - cornerRadius, pixelY + TILE_SIZE - cornerRadius, cornerRadius, 0, 0.5 * Math.PI);
-      ctx.fill();
-    }
-  }, []);
-
-  // Draw EarthBound-style tree with depth and shadows
-  const drawEarthBoundTree = useCallback((ctx: CanvasRenderingContext2D, pixelX: number, pixelY: number) => {
-    const centerX = pixelX + TILE_SIZE / 2;
-    const centerY = pixelY + TILE_SIZE / 2;
+  // Draw quarter-view isometric tree with EarthBound style and 3D depth
+  const drawQuarterViewTree = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
+    const treeHeight = 2; // Trees are elevated above ground
+    const { screenX, screenY } = gridToScreen(gridX, gridY, treeHeight);
     
-    // Tree shadow (elliptical ground shadow)
+    // Tree ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();
-    ctx.ellipse(centerX, pixelY + TILE_SIZE - 2, 14, 6, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX, screenY + 16, 12, 6, 0, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Tree trunk with quarter-view depth
+    // Tree trunk in quarter-view
+    const trunkWidth = 6;
+    const trunkHeight = 20;
+    
     ctx.fillStyle = '#8B4513';
-    ctx.fillRect(centerX - 3, centerY + 4, 6, 12);
+    ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, trunkWidth, trunkHeight);
     
-    // Tree trunk highlighting (top-left light)
+    // Trunk highlighting (quarter-view lighting)
     ctx.fillStyle = '#D2691E';
-    ctx.fillRect(centerX - 3, centerY + 4, 2, 12);
-    ctx.fillRect(centerX - 3, centerY + 4, 6, 2);
+    ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, trunkWidth - 1, 2); // Top
+    ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, 1, trunkHeight - 1); // Left
     
-    // Tree trunk shadow (bottom-right)
+    // Trunk shadow (quarter-view depth)
     ctx.fillStyle = '#654321';
-    ctx.fillRect(centerX + 1, centerY + 14, 2, 2);
-    ctx.fillRect(centerX - 1, centerY + 8, 1, 8);
+    ctx.fillRect(screenX - trunkWidth/2 + 1, screenY + trunkHeight/2 - 2, trunkWidth - 1, 2); // Bottom
+    ctx.fillRect(screenX + trunkWidth/2 - 1, screenY - trunkHeight/2 + 1, 1, trunkHeight - 1); // Right
     
-    // Tree crown - base layer with organic shape
+    // Tree crown in quarter-view (elevated above trunk)
+    const crownWidth = 28;
+    const crownHeight = 20;
+    const crownY = screenY - trunkHeight/2 - crownHeight/2;
+    
+    // Crown main body
     ctx.fillStyle = '#228B22';
-    ctx.fillRect(centerX - 12, centerY - 8, 24, 16);
+    ctx.fillRect(screenX - crownWidth/2, crownY, crownWidth, crownHeight);
     
-    // Crown shaping (more organic)
-    ctx.fillRect(centerX - 10, centerY - 10, 20, 2);
-    ctx.fillRect(centerX - 8, centerY - 12, 16, 2);
-    ctx.fillRect(centerX - 14, centerY - 6, 4, 12);
-    ctx.fillRect(centerX + 10, centerY - 6, 4, 12);
+    // Crown shaping for organic look
+    ctx.fillRect(screenX - crownWidth/2 + 2, crownY - 2, crownWidth - 4, 2);
+    ctx.fillRect(screenX - crownWidth/2 + 4, crownY - 4, crownWidth - 8, 2);
     
-    // Tree crown highlighting (top-left light)
+    // Crown highlighting (quarter-view lighting)
     ctx.fillStyle = '#90EE90';
-    ctx.fillRect(centerX - 12, centerY - 8, 20, 3);
-    ctx.fillRect(centerX - 12, centerY - 8, 3, 12);
+    ctx.fillRect(screenX - crownWidth/2, crownY, crownWidth - 2, 2); // Top
+    ctx.fillRect(screenX - crownWidth/2, crownY, 2, crownHeight - 2); // Left
     
-    // Tree crown shadow (bottom-right)
+    // Crown shadow (quarter-view depth)
     ctx.fillStyle = '#1A5A1A';
-    ctx.fillRect(centerX + 6, centerY + 2, 6, 6);
-    ctx.fillRect(centerX - 6, centerY + 5, 18, 3);
+    ctx.fillRect(screenX - crownWidth/2 + 2, crownY + crownHeight - 2, crownWidth - 2, 2); // Bottom
+    ctx.fillRect(screenX + crownWidth/2 - 2, crownY + 2, 2, crownHeight - 2); // Right
     
-    // Small leaves and details
+    // Small leaf details
     ctx.fillStyle = '#32CD32';
-    ctx.fillRect(centerX - 14, centerY - 2, 3, 3);
-    ctx.fillRect(centerX + 11, centerY + 1, 3, 3);
-    ctx.fillRect(centerX - 1, centerY - 11, 2, 3);
-  }, []);
+    ctx.fillRect(screenX - 10, crownY + 4, 3, 3);
+    ctx.fillRect(screenX + 7, crownY + 8, 3, 3);
+    ctx.fillRect(screenX - 2, crownY - 2, 2, 3);
+  }, [gridToScreen]);
 
-  // Draw EarthBound-style crops with depth
-  const drawEarthBoundCrop = useCallback((ctx: CanvasRenderingContext2D, crop: any, pixelX: number, pixelY: number) => {
-    const centerX = pixelX + TILE_SIZE / 2;
-    const centerY = pixelY + TILE_SIZE / 2;
+  // Draw quarter-view isometric crops with EarthBound style and 3D depth
+  const drawQuarterViewCrop = useCallback((ctx: CanvasRenderingContext2D, crop: any, gridX: number, gridY: number) => {
+    const cropHeight = 0.5; // Crops are slightly above ground
+    const { screenX, screenY } = gridToScreen(gridX, gridY, cropHeight);
 
-    // Crop shadow
+    // Crop ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
     ctx.beginPath();
-    ctx.ellipse(centerX, pixelY + TILE_SIZE - 2, 6, 3, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX, screenY + 4, 6, 3, 0, 0, 2 * Math.PI);
     ctx.fill();
 
     switch (crop.stage) {
       case 'seed':
-        // Small brown seed with depth
+        // Small brown seed with quarter-view depth
         ctx.fillStyle = '#8B4513';
-        ctx.fillRect(centerX - 2, centerY - 2, 4, 4);
+        ctx.fillRect(screenX - 2, screenY - 2, 4, 4);
         ctx.fillStyle = '#D2691E';
-        ctx.fillRect(centerX - 2, centerY - 2, 2, 2);
+        ctx.fillRect(screenX - 2, screenY - 2, 2, 2); // Highlight
         break;
         
       case 'sprout':
-        // Green sprout with stem and depth
+        // Green sprout with stem and quarter-view depth
+        const stemWidth = 2;
+        const stemHeight = 8;
+        
         ctx.fillStyle = '#654321';
-        ctx.fillRect(centerX - 1, centerY + 2, 2, 6);
+        ctx.fillRect(screenX - stemWidth/2, screenY - stemHeight/2, stemWidth, stemHeight);
         
         // Stem highlight
         ctx.fillStyle = '#8B4513';
-        ctx.fillRect(centerX - 1, centerY + 2, 1, 6);
+        ctx.fillRect(screenX - stemWidth/2, screenY - stemHeight/2, 1, stemHeight);
         
-        // Leaves with quarter-view depth
+        // Small leaves in quarter-view
+        const leafWidth = 8;
+        const leafHeight = 4;
+        
         ctx.fillStyle = '#90EE90';
-        ctx.fillRect(centerX - 4, centerY - 2, 8, 4);
-        ctx.fillRect(centerX - 2, centerY - 4, 4, 4);
+        ctx.fillRect(screenX - leafWidth/2, screenY - stemHeight, leafWidth, leafHeight);
         
         // Leaf highlights
         ctx.fillStyle = '#ADFF2F';
-        ctx.fillRect(centerX - 4, centerY - 2, 2, 2);
-        ctx.fillRect(centerX - 2, centerY - 4, 2, 2);
+        ctx.fillRect(screenX - leafWidth/2, screenY - stemHeight, 2, 2);
         break;
         
       case 'mature':
-        // Large soybean plant with full depth
+        // Large soybean plant with full quarter-view depth
+        const plantWidth = 16;
+        const plantHeight = 20;
+        
+        // Main stem
         ctx.fillStyle = '#654321';
-        ctx.fillRect(centerX - 2, centerY + 4, 4, 8);
+        ctx.fillRect(screenX - 2, screenY - plantHeight/2, 4, plantHeight);
         
         // Stem highlight
         ctx.fillStyle = '#8B4513';
-        ctx.fillRect(centerX - 2, centerY + 4, 2, 8);
+        ctx.fillRect(screenX - 2, screenY - plantHeight/2, 1, plantHeight);
         
-        // Large leaves with depth
+        // Large leaves in quarter-view
         ctx.fillStyle = '#228B22';
-        ctx.fillRect(centerX - 8, centerY - 4, 16, 8);
-        ctx.fillRect(centerX - 6, centerY - 8, 12, 6);
+        ctx.fillRect(screenX - plantWidth/2, screenY - plantHeight/2, plantWidth, plantHeight/2);
         
         // Leaf highlights
         ctx.fillStyle = '#32CD32';
-        ctx.fillRect(centerX - 8, centerY - 4, 4, 3);
-        ctx.fillRect(centerX - 6, centerY - 8, 3, 3);
+        ctx.fillRect(screenX - plantWidth/2, screenY - plantHeight/2, 4, 3);
         
-        // Soybean pods with depth
+        // Soybean pods with quarter-view depth
         ctx.fillStyle = '#8B4513';
-        ctx.fillRect(centerX - 6, centerY + 2, 3, 6);
-        ctx.fillRect(centerX + 3, centerY + 1, 3, 6);
-        ctx.fillRect(centerX - 1, centerY + 3, 3, 5);
+        ctx.fillRect(screenX - 8, screenY - 2, 3, 6); // Left pod
+        ctx.fillRect(screenX + 5, screenY - 1, 3, 6); // Right pod
+        ctx.fillRect(screenX - 1, screenY + 1, 3, 5); // Center pod
         
         // Pod highlights
         ctx.fillStyle = '#D2691E';
-        ctx.fillRect(centerX - 6, centerY + 2, 1, 3);
-        ctx.fillRect(centerX + 3, centerY + 1, 1, 3);
-        ctx.fillRect(centerX - 1, centerY + 3, 1, 3);
+        ctx.fillRect(screenX - 8, screenY - 2, 1, 3);
+        ctx.fillRect(screenX + 5, screenY - 1, 1, 3);
+        ctx.fillRect(screenX - 1, screenY + 1, 1, 3);
         break;
     }
-  }, []);
+  }, [gridToScreen]);
 
-  // Draw EarthBound-style player with depth
-  const drawEarthBoundPlayer = useCallback((ctx: CanvasRenderingContext2D, player: any) => {
-    const pixelX = player.x * TILE_SIZE + TILE_SIZE * 0.25;
-    const pixelY = player.y * TILE_SIZE + TILE_SIZE * 0.25;
-    const centerX = player.x * TILE_SIZE + TILE_SIZE * 0.5;
-    const centerY = player.y * TILE_SIZE + TILE_SIZE * 0.5;
+  // Draw quarter-view isometric weeds with EarthBound style
+  const drawQuarterViewWeed = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
+    const weedHeight = 0.2;
+    const { screenX, screenY } = gridToScreen(gridX, gridY, weedHeight);
     
-    // Player shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    // Weed ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
     ctx.beginPath();
-    ctx.ellipse(centerX, player.y * TILE_SIZE + TILE_SIZE - 2, 8, 4, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX, screenY + 2, 4, 2, 0, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Player body with EarthBound-style depth
-    ctx.fillStyle = '#FF6B6B';
-    ctx.fillRect(pixelX, pixelY, TILE_SIZE * 0.5, TILE_SIZE * 0.5);
+    // Darker green weed base in quarter-view
+    ctx.fillStyle = '#556B2F';
+    ctx.fillRect(screenX - 6, screenY - 2, 12, 6);
     
-    // Body highlights (top-left light)
-    ctx.fillStyle = '#FF9999';
-    ctx.fillRect(pixelX, pixelY, TILE_SIZE * 0.5 - 2, 2);
-    ctx.fillRect(pixelX, pixelY, 2, TILE_SIZE * 0.5 - 2);
+    // Jagged weed tops with quarter-view depth
+    ctx.fillStyle = '#6B8E23';
+    ctx.fillRect(screenX - 4, screenY - 8, 2, 4);
+    ctx.fillRect(screenX - 1, screenY - 10, 2, 6);
+    ctx.fillRect(screenX + 2, screenY - 7, 2, 3);
     
-    // Body shadow (bottom-right)
-    ctx.fillStyle = '#CC5555';
-    ctx.fillRect(pixelX + 2, pixelY + TILE_SIZE * 0.5 - 2, TILE_SIZE * 0.5 - 2, 2);
-    ctx.fillRect(pixelX + TILE_SIZE * 0.5 - 2, pixelY + 2, 2, TILE_SIZE * 0.5 - 2);
+    // Weed highlights (quarter-view lighting)
+    ctx.fillStyle = '#7FA36F';
+    ctx.fillRect(screenX - 6, screenY - 2, 2, 2);
+    ctx.fillRect(screenX - 4, screenY - 8, 1, 2);
+    
+    // Small weed details positioned correctly
+    ctx.fillStyle = '#556B2F';
+    ctx.fillRect(screenX - 8, screenY + 1, 3, 3);
+    ctx.fillRect(screenX + 5, screenY, 3, 4);
+  }, [gridToScreen]);
 
-    // Direction indicator with depth
+  // Draw quarter-view isometric player with EarthBound style
+  const drawQuarterViewPlayer = useCallback((ctx: CanvasRenderingContext2D, player: any) => {
+    const playerHeight = 1; // Player is standing on ground level
+    const { screenX, screenY } = gridToScreen(player.x, player.y, playerHeight);
+    
+    // Player ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(screenX, screenY + 8, 8, 4, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    
+    // Player body as a 3D character in quarter-view
+    const bodyWidth = 12;
+    const bodyHeight = 16;
+    
+    // Main body
+    ctx.fillStyle = '#FF6B6B';
+    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight, bodyWidth, bodyHeight);
+    
+    // Body highlights (quarter-view lighting)
+    ctx.fillStyle = '#FF9999';
+    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight, bodyWidth - 2, 2); // Top
+    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight, 2, bodyHeight - 2); // Left side
+    
+    // Body shadows (quarter-view depth)
+    ctx.fillStyle = '#CC5555';
+    ctx.fillRect(screenX - bodyWidth/2 + 2, screenY - 2, bodyWidth - 2, 2); // Bottom
+    ctx.fillRect(screenX + bodyWidth/2 - 2, screenY - bodyHeight + 2, 2, bodyHeight - 2); // Right side
+
+    // Direction indicator with quarter-view positioning
     ctx.fillStyle = '#FF0000';
-    const dirSize = 4;
-    let dirX = centerX;
-    let dirY = centerY;
+    const dirSize = 6;
+    let dirX = screenX;
+    let dirY = screenY - bodyHeight/2;
 
     switch (player.direction) {
       case 'up':
-        dirY -= TILE_SIZE * 0.3;
-        ctx.fillRect(dirX - dirSize / 2, dirY, dirSize, dirSize);
+        dirY -= 8;
+        ctx.fillRect(dirX - dirSize/2, dirY - dirSize, dirSize, dirSize);
         ctx.fillStyle = '#FF6666';
-        ctx.fillRect(dirX - dirSize / 2, dirY, 2, 2);
+        ctx.fillRect(dirX - dirSize/2, dirY - dirSize, 2, 2);
         break;
       case 'down':
-        dirY += TILE_SIZE * 0.3 - dirSize;
-        ctx.fillRect(dirX - dirSize / 2, dirY, dirSize, dirSize);
+        dirY += 4;
+        ctx.fillRect(dirX - dirSize/2, dirY, dirSize, dirSize);
         ctx.fillStyle = '#FF6666';
-        ctx.fillRect(dirX - dirSize / 2, dirY, 2, 2);
+        ctx.fillRect(dirX - dirSize/2, dirY, 2, 2);
         break;
       case 'left':
-        dirX -= TILE_SIZE * 0.3;
-        ctx.fillRect(dirX, dirY - dirSize / 2, dirSize, dirSize);
+        dirX -= 8;
+        ctx.fillRect(dirX - dirSize, dirY - dirSize/2, dirSize, dirSize);
         ctx.fillStyle = '#FF6666';
-        ctx.fillRect(dirX, dirY - dirSize / 2, 2, 2);
+        ctx.fillRect(dirX - dirSize, dirY - dirSize/2, 2, 2);
         break;
       case 'right':
-        dirX += TILE_SIZE * 0.3 - dirSize;
-        ctx.fillRect(dirX, dirY - dirSize / 2, dirSize, dirSize);
+        dirX += 8;
+        ctx.fillRect(dirX, dirY - dirSize/2, dirSize, dirSize);
         ctx.fillStyle = '#FF6666';
-        ctx.fillRect(dirX, dirY - dirSize / 2, 2, 2);
+        ctx.fillRect(dirX, dirY - dirSize/2, 2, 2);
         break;
     }
-  }, []);
+  }, [gridToScreen]);
 
   // Render the game
   const render = useCallback(() => {
@@ -411,46 +440,39 @@ const GameCanvas: React.FC = () => {
         const pixelX = x * TILE_SIZE;
         const pixelY = y * TILE_SIZE;
         
-        drawDetailedTile(ctx, x, y, tile);
+        drawQuarterViewTile(ctx, x, y, tile);
 
-        // Store crop data for y-sorted rendering
+        // Store crop data for quarter-view depth sorting
         if (tile.crop) {
-          const cropData = { crop: tile.crop, pixelX, pixelY };
-          renderQueue.push({ type: 'crop', data: cropData, sortY: y });
+          const cropHeight = 0.5;
+          const { screenY } = gridToScreen(x, y, cropHeight);
+          const cropData = { crop: tile.crop, x, y };
+          renderQueue.push({ type: 'crop', data: cropData, sortY: screenY + cropHeight * 0.01 });
         }
 
-        // Draw weeds with EarthBound style
+        // Store weed data for quarter-view depth sorting
         if (tile.weed) {
-          const centerX = pixelX + TILE_SIZE / 2;
-          const centerY = pixelY + TILE_SIZE / 2;
-          
-          // Darker green weed base
-          ctx.fillStyle = '#556B2F';
-          ctx.fillRect(centerX - 6, centerY - 2, 12, 8);
-          
-          // Jagged weed tops
-          ctx.fillStyle = '#6B8E23';
-          ctx.fillRect(centerX - 4, centerY - 6, 2, 4);
-          ctx.fillRect(centerX - 1, centerY - 8, 2, 6);
-          ctx.fillRect(centerX + 2, centerY - 5, 2, 3);
-          
-          // Small weed details
-          ctx.fillStyle = '#556B2F';
-          ctx.fillRect(centerX - 8, centerY + 2, 3, 4);
-          ctx.fillRect(centerX + 5, centerY + 1, 3, 5);
+          const weedHeight = 0.2;
+          const { screenY } = gridToScreen(x, y, weedHeight);
+          const weedData = { x, y };
+          renderQueue.push({ type: 'weed', data: weedData, sortY: screenY + weedHeight * 0.01 });
         }
 
-        // Store tree data for y-sorted rendering later
+        // Store tree data for quarter-view depth sorting
         if (tile.tree) {
-          const treeData = { x, y, pixelX, pixelY };
-          renderQueue.push({ type: 'tree', data: treeData, sortY: y });
+          const treeHeight = 2;
+          const { screenY } = gridToScreen(x, y, treeHeight);
+          const treeData = { x, y };
+          renderQueue.push({ type: 'tree', data: treeData, sortY: screenY + treeHeight * 0.01 });
         }
       }
     }
 
-    // Add player to render queue
+    // Add player to render queue with quarter-view depth sorting
     const player = gameState.player;
-    renderQueue.push({ type: 'player', data: player, sortY: player.y });
+    const playerHeight = 1;
+    const { screenY: playerScreenY } = gridToScreen(player.x, player.y, playerHeight);
+    renderQueue.push({ type: 'player', data: player, sortY: playerScreenY + playerHeight * 0.01 });
 
     // Sort render queue by Y position for proper depth layering
     renderQueue.sort((a, b) => a.sortY - b.sortY);
@@ -459,18 +481,21 @@ const GameCanvas: React.FC = () => {
     renderQueue.forEach(({ type, data }) => {
       switch (type) {
         case 'tree':
-          drawEarthBoundTree(ctx, data.pixelX, data.pixelY);
+          drawQuarterViewTree(ctx, data.x, data.y);
           break;
         case 'crop':
-          drawEarthBoundCrop(ctx, data.crop, data.pixelX, data.pixelY);
+          drawQuarterViewCrop(ctx, data.crop, data.x, data.y);
+          break;
+        case 'weed':
+          drawQuarterViewWeed(ctx, data.x, data.y);
           break;
         case 'player':
-          drawEarthBoundPlayer(ctx, data);
+          drawQuarterViewPlayer(ctx, data);
           break;
       }
     });
 
-  }, [gameState, drawDetailedTile, drawEarthBoundTree, drawEarthBoundCrop, drawEarthBoundPlayer]);
+  }, [gameState, drawQuarterViewTile, drawQuarterViewTree, drawQuarterViewCrop, drawQuarterViewWeed, drawQuarterViewPlayer]);
 
   // Render when gameState changes
   useEffect(() => {

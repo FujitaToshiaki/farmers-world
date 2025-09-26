@@ -104,11 +104,24 @@ export function createInitialMap(): GameMap {
         tileType = 'path';
       }
 
+      // Set height based on tile type for quarter-view 3D effect
+      let tileHeight = 1; // Default height
+      if (tileType === 'water') {
+        tileHeight = 0; // Water is at lowest level
+      } else if (tileType === 'path') {
+        tileHeight = 1; // Paths are at base level  
+      } else if (tileType === 'soil') {
+        tileHeight = 1; // Farmland is slightly elevated
+      } else if (tileType === 'grass') {
+        tileHeight = 1; // Grass areas are at base level
+      }
+
       const tile: MapTile = {
         type: tileType,
         crop: null,
         weed: false,
-        tree: false
+        tree: false,
+        height: tileHeight
       };
 
       // Add some initial weeds
