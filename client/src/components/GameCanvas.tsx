@@ -235,76 +235,106 @@ const GameCanvas: React.FC = () => {
     }
   }, [gridToScreen]);
 
-  // Draw individual building block
+  // Draw individual building block with quarter-view diamond shape like map tiles
   const drawBuildingBlock = useCallback((ctx: CanvasRenderingContext2D, x: number, y: number, blockType: string, height: number = 0) => {
     const { screenX, screenY } = gridToScreen(x, y, height);
-    const blockSize = 16;
     
+    // Use same dimensions as map tiles
+    const tileW = QUARTER_VIEW.TILE_WIDTH;
+    const tileH = QUARTER_VIEW.TILE_HEIGHT;
+    const depth = QUARTER_VIEW.TILE_DEPTH;
+    
+    // Define diamond shape points for block top (same as tile)
+    const topPoints = [
+      [screenX, screenY],                    // top point
+      [screenX + tileW/2, screenY + tileH/2], // right point
+      [screenX, screenY + tileH],            // bottom point
+      [screenX - tileW/2, screenY + tileH/2]  // left point
+    ];
+    
+    // Block type colors
+    const blockColors = {
+      wall: { top: '#D2B48C', left: '#C8A575', right: '#B8956F' },
+      door: { top: '#654321', left: '#5A3A1C', right: '#4F3318' },
+      window: { top: '#D2B48C', left: '#C8A575', right: '#B8956F' },
+      roof: { top: '#8B4513', left: '#7A3C10', right: '#6B350E' },
+      chimney: { top: '#696969', left: '#5A5A5A', right: '#4F4F4F' }
+    };
+    
+    const colors = blockColors[blockType as keyof typeof blockColors] || blockColors.wall;
+    
+    // Draw block top (diamond shape)
+    ctx.fillStyle = colors.top;
+    ctx.beginPath();
+    ctx.moveTo(topPoints[0][0], topPoints[0][1]);
+    for (let i = 1; i < topPoints.length; i++) {
+      ctx.lineTo(topPoints[i][0], topPoints[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+    
+    // Draw left side for 3D effect
+    ctx.fillStyle = colors.left;
+    ctx.beginPath();
+    ctx.moveTo(screenX - tileW/2, screenY + tileH/2);
+    ctx.lineTo(screenX - tileW/2, screenY + tileH/2 + depth);
+    ctx.lineTo(screenX, screenY + tileH + depth);
+    ctx.lineTo(screenX, screenY + tileH);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Draw right side for 3D effect
+    ctx.fillStyle = colors.right;
+    ctx.beginPath();
+    ctx.moveTo(screenX + tileW/2, screenY + tileH/2);
+    ctx.lineTo(screenX + tileW/2, screenY + tileH/2 + depth);
+    ctx.lineTo(screenX, screenY + tileH + depth);
+    ctx.lineTo(screenX, screenY + tileH);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Add special details for specific block types
     switch (blockType) {
-      case 'wall':
-        // Wall block
-        ctx.fillStyle = '#D2B48C';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
-        // Wall highlights
-        ctx.fillStyle = '#F5DEB3';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize - 1, 2);
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize - 1);
-        // Wall shadows
-        ctx.fillStyle = '#C8A575';
-        ctx.fillRect(screenX - blockSize/2 + 2, screenY + blockSize/2 - 2, blockSize - 2, 2);
-        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2 + 2, 2, blockSize - 2);
-        break;
-        
       case 'door':
-        // Door block
-        ctx.fillStyle = '#654321';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
-        // Door frame
-        ctx.fillStyle = '#8B4513';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, 2);
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize);
-        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2, 2, blockSize);
         // Door handle
         ctx.fillStyle = '#FFD700';
-        ctx.fillRect(screenX + 3, screenY, 2, 2);
+        ctx.fillRect(screenX + 8, screenY + tileH/2 + 2, 3, 3);
+        // Door frame lines
+        ctx.fillStyle = '#8B4513';
+        ctx.strokeStyle = '#8B4513';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(screenX - 8, screenY + tileH/2 - 4);
+        ctx.lineTo(screenX + 8, screenY + tileH/2 - 4);
+        ctx.moveTo(screenX - 8, screenY + tileH/2 + 8);
+        ctx.lineTo(screenX + 8, screenY + tileH/2 + 8);
+        ctx.stroke();
         break;
         
       case 'window':
-        // Window block
-        ctx.fillStyle = '#D2B48C';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
         // Window glass
         ctx.fillStyle = '#87CEEB';
-        ctx.fillRect(screenX - 6, screenY - 4, 12, 8);
+        ctx.fillRect(screenX - 8, screenY + tileH/2 - 3, 16, 6);
         // Window frame
         ctx.fillStyle = '#8B4513';
-        ctx.fillRect(screenX - 7, screenY - 5, 14, 1);
-        ctx.fillRect(screenX - 7, screenY - 5, 1, 10);
-        ctx.fillRect(screenX + 6, screenY - 5, 1, 10);
-        ctx.fillRect(screenX - 7, screenY + 4, 14, 1);
-        break;
-        
-      case 'roof':
-        // Roof block
-        ctx.fillStyle = '#8B4513';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
-        // Roof highlights
-        ctx.fillStyle = '#A0522D';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize - 1, 2);
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize - 1);
-        // Roof shadows
-        ctx.fillStyle = '#654321';
-        ctx.fillRect(screenX - blockSize/2 + 2, screenY + blockSize/2 - 2, blockSize - 2, 2);
-        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2 + 2, 2, blockSize - 2);
+        ctx.strokeStyle = '#8B4513';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(screenX - 9, screenY + tileH/2 - 4, 18, 8);
+        // Window cross
+        ctx.beginPath();
+        ctx.moveTo(screenX, screenY + tileH/2 - 4);
+        ctx.lineTo(screenX, screenY + tileH/2 + 4);
+        ctx.moveTo(screenX - 9, screenY + tileH/2);
+        ctx.lineTo(screenX + 9, screenY + tileH/2);
+        ctx.stroke();
         break;
         
       case 'chimney':
-        // Chimney block
-        ctx.fillStyle = '#696969';
-        ctx.fillRect(screenX - 4, screenY - 6, 8, 12);
-        // Chimney top
-        ctx.fillStyle = '#808080';
-        ctx.fillRect(screenX - 5, screenY - 7, 10, 2);
+        // Chimney smoke
+        ctx.fillStyle = 'rgba(200, 200, 200, 0.6)';
+        ctx.fillRect(screenX - 2, screenY - 8, 2, 4);
+        ctx.fillRect(screenX, screenY - 12, 2, 4);
+        ctx.fillRect(screenX + 2, screenY - 10, 1, 2);
         break;
     }
   }, [gridToScreen]);
@@ -313,9 +343,26 @@ const GameCanvas: React.FC = () => {
   const drawQuarterViewHut = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
     const { screenX: baseX, screenY: baseY } = gridToScreen(gridX, gridY, 0);
     
-    // Rectangular house shadow for 3x3 block structure
+    // 3x3 diamond-shaped house shadow matching the block layout
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.fillRect(baseX - 24, baseY + 8, 48, 30);
+    
+    // Draw shadow for each foundation block position
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const { screenX: shadowX, screenY: shadowY } = gridToScreen(gridX + dx, gridY + dy, 0);
+        const tileW = QUARTER_VIEW.TILE_WIDTH;
+        const tileH = QUARTER_VIEW.TILE_HEIGHT;
+        
+        // Shadow diamond shape (slightly offset down and right)
+        ctx.beginPath();
+        ctx.moveTo(shadowX + 2, shadowY + 2);                         // top point
+        ctx.lineTo(shadowX + tileW/2 + 2, shadowY + tileH/2 + 2);      // right point
+        ctx.lineTo(shadowX + 2, shadowY + tileH + 2);                 // bottom point
+        ctx.lineTo(shadowX - tileW/2 + 2, shadowY + tileH/2 + 2);      // left point
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
     
     const blockSize = 16;
     
