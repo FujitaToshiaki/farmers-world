@@ -8,7 +8,7 @@ const QUARTER_VIEW = {
   TILE_HEIGHT: 24,   // Height of tile in isometric view  
   TILE_DEPTH: 16,    // Visual depth/thickness of tiles
   OFFSET_X: CANVAS_WIDTH / 2,  // Center the map horizontally
-  OFFSET_Y: 50       // Vertical offset from top
+  OFFSET_Y: CANVAS_HEIGHT / 2  // Center the map vertically
 };
 
 const GameCanvas: React.FC = () => {
