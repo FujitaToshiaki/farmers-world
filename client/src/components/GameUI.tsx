@@ -1,8 +1,48 @@
 import React from 'react';
 import { useFarmGame } from '../lib/stores/useFarmGame';
 
+// Time control button component
+const TimeControlButton: React.FC<{
+  label: string;
+  onClick: () => void;
+  title: string;
+}> = ({ label, onClick, title }) => (
+  <button
+    onClick={onClick}
+    title={title}
+    style={{
+      backgroundColor: '#2a2a2a',
+      border: '1px solid #4CAF50',
+      borderRadius: '4px',
+      color: '#00FF00',
+      fontSize: '16px',
+      width: '32px',
+      height: '24px',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontFamily: 'monospace',
+      transition: 'all 0.2s ease',
+      boxShadow: '0 0 5px rgba(0,255,0,0.3)'
+    }}
+    onMouseEnter={(e) => {
+      e.currentTarget.style.backgroundColor = '#4CAF50';
+      e.currentTarget.style.color = '#000';
+      e.currentTarget.style.boxShadow = '0 0 10px rgba(76,175,80,0.6)';
+    }}
+    onMouseLeave={(e) => {
+      e.currentTarget.style.backgroundColor = '#2a2a2a';
+      e.currentTarget.style.color = '#00FF00';
+      e.currentTarget.style.boxShadow = '0 0 5px rgba(0,255,0,0.3)';
+    }}
+  >
+    {label}
+  </button>
+);
+
 const GameUI: React.FC = () => {
-  const { gameState } = useFarmGame();
+  const { gameState, isPaused, pauseGame, resumeGame, resetGame } = useFarmGame();
 
   if (!gameState) return null;
 
@@ -147,6 +187,31 @@ const GameUI: React.FC = () => {
             </div>
           </div>
           
+          {/* Time control buttons */}
+          <div style={{
+            marginTop: '8px',
+            display: 'flex',
+            gap: '6px',
+            justifyContent: 'center'
+          }}>
+            <TimeControlButton 
+              label={isPaused ? "▶" : "⏸"} 
+              onClick={() => {
+                if (isPaused) {
+                  resumeGame();
+                } else {
+                  pauseGame();
+                }
+              }}
+              title={isPaused ? "さいかい" : "ていし"}
+            />
+            <TimeControlButton 
+              label="⏹" 
+              onClick={resetGame}
+              title="りせっと"
+            />
+          </div>
+          
           {/* Progress indicator */}
           <div style={{
             marginTop: '6px',
@@ -155,7 +220,7 @@ const GameUI: React.FC = () => {
             textAlign: 'center',
             fontFamily: '"M PLUS Rounded 1c", sans-serif'
           }}>
-            5びょうで1かげつすすむ
+            {isPaused ? 'じかんていし' : '5びょうで1かげつすすむ'}
           </div>
         </div>
       </div>

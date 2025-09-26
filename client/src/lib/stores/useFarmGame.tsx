@@ -7,6 +7,7 @@ interface FarmGameState {
   gameState: GameState | null;
   isInitialized: boolean;
   pressedKeys: Set<string>;
+  isPaused: boolean;
   
   // Actions
   initializeGame: () => void;
@@ -21,6 +22,9 @@ interface FarmGameState {
   setLastAction: (action: string) => void;
   updateCropsAndWeeds: () => void;
   updateCalendar: () => void;
+  pauseGame: () => void;
+  resumeGame: () => void;
+  resetGame: () => void;
 }
 
 export const useFarmGame = create<FarmGameState>()(
@@ -28,6 +32,7 @@ export const useFarmGame = create<FarmGameState>()(
     gameState: null,
     isInitialized: false,
     pressedKeys: new Set<string>(),
+    isPaused: false,
 
     initializeGame: () => {
       console.log('Initializing farm game...');
@@ -117,8 +122,8 @@ export const useFarmGame = create<FarmGameState>()(
         } : null
       }));
 
-      // Update calendar and grow crops and spawn weeds occasionally
-      if (gameState.gameTime % 50 === 0) { // Every 5 seconds
+      // Update calendar and grow crops and spawn weeds occasionally (only if not paused)
+      if (!get().isPaused && gameState.gameTime % 50 === 0) { // Every 5 seconds
         get().updateCalendar();
         get().updateCropsAndWeeds();
       }
@@ -405,6 +410,64 @@ export const useFarmGame = create<FarmGameState>()(
         }
         
         return {};
+      });
+    },
+
+    pauseGame: () => {
+      set({ isPaused: true });
+    },
+
+    resumeGame: () => {
+      set({ isPaused: false });
+      // Update calendar timestamp when resuming to prevent time jump
+      set((state) => {
+        if (!state.gameState) return {};
+        return {
+          gameState: {
+            ...state.gameState,
+            calendar: {
+              ...state.gameState.calendar,
+              lastUpdate: Date.now()
+            }
+          }
+        };
+      });
+    },
+
+    resetGame: () => {
+      console.log('Resetting game...');
+      get().initializeGame();
+      set({ isPaused: false });
+      
+      // Clear all crops and weeds from the map
+      set((state) => {
+        if (!state.gameState) return {};
+
+        const newMap = { ...state.gameState.map };
+        newMap.tiles = newMap.tiles.map(row => 
+          row.map(tile => ({
+            ...tile,
+            crop: null,
+            weed: false
+          }))
+        );
+
+        return {
+          gameState: {
+            ...state.gameState,
+            map: newMap,
+            inventory: {
+              soybeans: 0,
+              seeds: 10,
+              money: 100
+            },
+            stats: {
+              totalHarvested: 0,
+              weedsRemoved: 0,
+              seedsPlanted: 0
+            }
+          }
+        };
       });
     }
   }))
