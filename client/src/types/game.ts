@@ -15,6 +15,7 @@ export interface MapTile {
   crop: Crop | null;
   weed: boolean;
   tree: boolean;
+  neighborMask?: number; // 8-bit mask for neighbor-aware rendering
 }
 
 export interface GameMap {

@@ -51,25 +51,40 @@ export function createInitialMap(): GameMap {
     }
   }
 
-  // Create paths connecting different areas
-  // Horizontal path through middle
-  for (let x = 0; x < MAP_WIDTH; x++) {
-    if (!waterTiles.has(`${x},7`) && !soilTiles.has(`${x},7`)) {
-      pathTiles.add(`${x},7`);
-    }
+  // Create paths that go around farm areas with buffers
+  // Main path around the top of farm areas
+  for (let x = 0; x <= 6; x++) {
+    pathTiles.add(`${x},4`);
+  }
+  for (let x = 14; x < MAP_WIDTH; x++) {
+    pathTiles.add(`${x},4`);
   }
   
-  // Vertical path on the left
-  for (let y = 0; y < MAP_HEIGHT; y++) {
+  // Vertical connector on the left side
+  for (let y = 0; y <= 7; y++) {
     if (!waterTiles.has(`1,${y}`) && !soilTiles.has(`1,${y}`)) {
       pathTiles.add(`1,${y}`);
     }
   }
   
-  // Connecting path from main area to right farm
-  for (let x = 14; x <= 16; x++) {
-    if (!waterTiles.has(`${x},7`)) {
-      pathTiles.add(`${x},7`);
+  // Path around bottom of main farm area
+  for (let x = 6; x <= 14; x++) {
+    if (!waterTiles.has(`${x},11`) && !soilTiles.has(`${x},11`)) {
+      pathTiles.add(`${x},11`);
+    }
+  }
+  
+  // Connector to left farm area
+  for (let y = 4; y <= 7; y++) {
+    if (!waterTiles.has(`6,${y}`) && !soilTiles.has(`6,${y}`)) {
+      pathTiles.add(`6,${y}`);
+    }
+  }
+  
+  // Path to right farm area going around water
+  for (let y = 4; y <= 10; y++) {
+    if (!waterTiles.has(`16,${y}`) && !soilTiles.has(`16,${y}`)) {
+      pathTiles.add(`16,${y}`);
     }
   }
 
@@ -142,6 +157,41 @@ export function createInitialMap(): GameMap {
     if (!waterTiles.has(key) && !soilTiles.has(key) && tiles[y][x].type === 'grass') {
       trees.push({ x, y });
       tiles[y][x].tree = true;
+    }
+  }
+
+  // Compute neighbor masks for smooth tile transitions
+  for (let y = 0; y < MAP_HEIGHT; y++) {
+    for (let x = 0; x < MAP_WIDTH; x++) {
+      const tile = tiles[y][x];
+      let mask = 0;
+      
+      // Check 8 neighbors (N, NE, E, SE, S, SW, W, NW)
+      const neighbors = [
+        { dx: 0, dy: -1, bit: 1 },   // N
+        { dx: 1, dy: -1, bit: 2 },   // NE
+        { dx: 1, dy: 0, bit: 4 },    // E
+        { dx: 1, dy: 1, bit: 8 },    // SE
+        { dx: 0, dy: 1, bit: 16 },   // S
+        { dx: -1, dy: 1, bit: 32 },  // SW
+        { dx: -1, dy: 0, bit: 64 },  // W
+        { dx: -1, dy: -1, bit: 128 } // NW
+      ];
+      
+      neighbors.forEach(({ dx, dy, bit }) => {
+        const nx = x + dx;
+        const ny = y + dy;
+        
+        if (nx >= 0 && nx < MAP_WIDTH && ny >= 0 && ny < MAP_HEIGHT) {
+          const neighborTile = tiles[ny][nx];
+          // Set bit if neighbor is the same type
+          if (neighborTile.type === tile.type) {
+            mask |= bit;
+          }
+        }
+      });
+      
+      tile.neighborMask = mask;
     }
   }
 
