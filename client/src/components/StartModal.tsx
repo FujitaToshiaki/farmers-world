@@ -28,21 +28,21 @@ const StartModal: React.FC = () => {
       fontFamily: '"M PLUS Rounded 1c", "Zen Kurenaido", sans-serif'
     }}>
       <div style={{
-        backgroundColor: '#1a4a2a',
+        backgroundColor: '#2d5a3d',
         borderRadius: '16px',
         padding: '40px',
-        border: '3px solid #4CAF50',
-        boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
+        border: '3px solid #66BB6A',
+        boxShadow: '0 10px 30px rgba(0,0,0,0.4), 0 0 20px rgba(102,187,106,0.3)',
         textAlign: 'center',
         minWidth: '400px'
       }}>
         {/* Title */}
         <h1 style={{
-          color: '#00FF00',
+          color: '#A5D6A7',
           fontSize: '28px',
           fontWeight: '700',
           marginBottom: '30px',
-          textShadow: '0 0 15px #00FF00',
+          textShadow: '0 0 15px #A5D6A7, 0 0 25px #81C784',
           lineHeight: '1.2'
         }}>
           🌱 だいず2.0<br/>じっしょうデジタルツイン
@@ -53,18 +53,20 @@ const StartModal: React.FC = () => {
           marginBottom: '30px'
         }}>
           <h2 style={{
-            color: '#90EE90',
+            color: '#C8E6C9',
             fontSize: '20px',
             fontWeight: '600',
-            marginBottom: '20px'
+            marginBottom: '20px',
+            textShadow: '0 0 8px #C8E6C9'
           }}>
             スタートをせんたく
           </h2>
           
           <div style={{
-            color: '#FFF',
+            color: '#E8F5E8',
             fontSize: '16px',
-            marginBottom: '20px'
+            marginBottom: '20px',
+            textShadow: '0 0 5px rgba(232,245,232,0.8)'
           }}>
             えりあをえらんでね
           </div>
@@ -80,28 +82,29 @@ const StartModal: React.FC = () => {
                 key={area.id}
                 onClick={() => selectArea(area.id)}
                 style={{
-                  backgroundColor: selectedArea === area.id ? '#4CAF50' : '#2a2a2a',
-                  border: '2px solid #4CAF50',
+                  backgroundColor: selectedArea === area.id ? '#66BB6A' : '#3d4a3d',
+                  border: '2px solid #81C784',
                   borderRadius: '8px',
-                  color: selectedArea === area.id ? '#000' : '#00FF00',
+                  color: selectedArea === area.id ? '#1B5E20' : '#A5D6A7',
                   fontSize: '16px',
                   fontWeight: '600',
                   padding: '12px 20px',
                   cursor: 'pointer',
                   fontFamily: '"M PLUS Rounded 1c", sans-serif',
                   transition: 'all 0.3s ease',
-                  textShadow: selectedArea === area.id ? 'none' : '0 0 8px #00FF00'
+                  textShadow: selectedArea === area.id ? '0 0 5px rgba(27,94,32,0.8)' : '0 0 8px #A5D6A7',
+                  boxShadow: selectedArea === area.id ? '0 0 15px rgba(129,199,132,0.6)' : '0 0 8px rgba(165,214,167,0.3)'
                 }}
                 onMouseEnter={(e) => {
                   if (selectedArea !== area.id) {
-                    e.currentTarget.style.backgroundColor = '#3a3a3a';
-                    e.currentTarget.style.boxShadow = '0 0 15px rgba(76,175,80,0.4)';
+                    e.currentTarget.style.backgroundColor = '#4a5a4a';
+                    e.currentTarget.style.boxShadow = '0 0 15px rgba(129,199,132,0.5)';
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (selectedArea !== area.id) {
-                    e.currentTarget.style.backgroundColor = '#2a2a2a';
-                    e.currentTarget.style.boxShadow = 'none';
+                    e.currentTarget.style.backgroundColor = '#3d4a3d';
+                    e.currentTarget.style.boxShadow = '0 0 8px rgba(165,214,167,0.3)';
                   }
                 }}
               >
@@ -113,10 +116,11 @@ const StartModal: React.FC = () => {
 
         {/* Note */}
         <div style={{
-          color: '#888',
+          color: '#B0BDB0',
           fontSize: '12px',
           fontStyle: 'italic',
-          marginTop: '20px'
+          marginTop: '20px',
+          textShadow: '0 0 3px rgba(176,189,176,0.6)'
         }}>
           ※ いまはすべてのえりあがおなじマップです
         </div>

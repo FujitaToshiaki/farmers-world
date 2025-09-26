@@ -11,10 +11,10 @@ const TimeControlButton: React.FC<{
     onClick={onClick}
     title={title}
     style={{
-      backgroundColor: '#2a2a2a',
-      border: '1px solid #4CAF50',
+      backgroundColor: '#3d4a3d',
+      border: '1px solid #66BB6A',
       borderRadius: '4px',
-      color: '#00FF00',
+      color: '#A5D6A7',
       fontSize: '16px',
       width: '32px',
       height: '24px',
@@ -24,12 +24,12 @@ const TimeControlButton: React.FC<{
       justifyContent: 'center',
       fontFamily: 'monospace',
       transition: 'all 0.2s ease',
-      boxShadow: '0 0 5px rgba(0,255,0,0.3)'
+      boxShadow: '0 0 5px rgba(165,214,167,0.4)'
     }}
     onMouseEnter={(e) => {
-      e.currentTarget.style.backgroundColor = '#4CAF50';
-      e.currentTarget.style.color = '#000';
-      e.currentTarget.style.boxShadow = '0 0 10px rgba(76,175,80,0.6)';
+      e.currentTarget.style.backgroundColor = '#66BB6A';
+      e.currentTarget.style.color = '#1B5E20';
+      e.currentTarget.style.boxShadow = '0 0 10px rgba(102,187,106,0.7)';
     }}
     onMouseLeave={(e) => {
       e.currentTarget.style.backgroundColor = '#2a2a2a';
@@ -75,19 +75,20 @@ const GameUI: React.FC = () => {
         position: 'absolute',
         top: '10px',
         left: '10px',
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        backgroundColor: 'rgba(20, 35, 20, 0.9)',
         padding: '15px',
         borderRadius: '8px',
-        border: '2px solid #4a7c59',
+        border: '2px solid #66BB6A',
         pointerEvents: 'auto'
       }}>
         <h2 style={{ 
           margin: '0 0 10px 0', 
-          color: '#90EE90',
+          color: '#C8E6C9',
           fontSize: '18px',
           textAlign: 'center',
           fontFamily: '"M PLUS Rounded 1c", "Zen Kurenaido", sans-serif',
-          fontWeight: '700'
+          fontWeight: '700',
+          textShadow: '0 0 8px #C8E6C9'
         }}>
           🌱 だいず2.0ファーム
         </h2>
@@ -112,13 +113,13 @@ const GameUI: React.FC = () => {
         <div style={{ 
           marginTop: '15px', 
           padding: '10px',
-          backgroundColor: 'rgba(20, 20, 20, 0.95)',
+          backgroundColor: 'rgba(30, 45, 30, 0.95)',
           borderRadius: '8px',
-          border: '2px solid #4CAF50',
+          border: '2px solid #81C784',
           boxShadow: '0 4px 8px rgba(0,0,0,0.3)'
         }}>
           <div style={{ 
-            color: '#90EE90', 
+            color: '#C8E6C9', 
             fontSize: '14px', 
             marginBottom: '8px',
             textAlign: 'center',
@@ -132,21 +133,20 @@ const GameUI: React.FC = () => {
           <div style={{
             position: 'relative',
             height: '50px',
-            backgroundColor: '#1a1a1a',
+            backgroundColor: '#2a3a2a',
             borderRadius: '6px',
-            border: '1px solid #333',
+            border: '1px solid #4a5a4a',
             overflow: 'hidden',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            background: 'linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 50%, #2a2a2a 100%)'
+            justifyContent: 'center'
           }}>
             {/* Previous Month (dimmed) */}
             <div style={{
               position: 'absolute',
               top: '-20px',
               fontSize: '16px',
-              color: '#555',
+              color: '#708070',
               fontFamily: '"M PLUS Rounded 1c", sans-serif',
               fontWeight: '700'
             }}>
@@ -158,9 +158,9 @@ const GameUI: React.FC = () => {
               fontSize: '32px',
               fontWeight: '700',
               textAlign: 'center',
-              color: '#00FF00',
+              color: '#A5D6A7',
               fontFamily: '"M PLUS Rounded 1c", sans-serif',
-              textShadow: '0 0 10px #00FF00, 2px 2px 4px rgba(0,0,0,0.8)',
+              textShadow: '0 0 10px #A5D6A7, 2px 2px 4px rgba(0,0,0,0.8)',
               animation: isPaused ? 'none' : 'pulse 2s infinite ease-in-out',
               opacity: isPaused ? 0.7 : 1
             }}>
@@ -172,7 +172,7 @@ const GameUI: React.FC = () => {
               position: 'absolute',
               bottom: '-20px',
               fontSize: '16px',
-              color: '#555',
+              color: '#708070',
               fontFamily: '"M PLUS Rounded 1c", sans-serif',
               fontWeight: '700'
             }}>
@@ -192,8 +192,8 @@ const GameUI: React.FC = () => {
                   width: '4px',
                   height: '4px',
                   borderRadius: '50%',
-                  backgroundColor: i <= (gameState.calendar.month % 4) + 1 ? '#00FF00' : '#333',
-                  boxShadow: i <= (gameState.calendar.month % 4) + 1 ? '0 0 4px #00FF00' : 'none',
+                  backgroundColor: i <= (gameState.calendar.month % 4) + 1 ? '#A5D6A7' : '#4a5a4a',
+                  boxShadow: i <= (gameState.calendar.month % 4) + 1 ? '0 0 4px #A5D6A7' : 'none',
                   opacity: isPaused ? 0.5 : 1
                 }} />
               ))}
@@ -234,7 +234,7 @@ const GameUI: React.FC = () => {
           <div style={{
             marginTop: '6px',
             fontSize: '10px',
-            color: '#888',
+            color: '#A0B0A0',
             textAlign: 'center',
             fontFamily: '"M PLUS Rounded 1c", sans-serif'
           }}>
@@ -248,14 +248,14 @@ const GameUI: React.FC = () => {
         position: 'absolute',
         bottom: '10px',
         left: '10px',
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        backgroundColor: 'rgba(20, 35, 20, 0.9)',
         padding: '15px',
         borderRadius: '8px',
-        border: '2px solid #4a7c59',
+        border: '2px solid #66BB6A',
         pointerEvents: 'auto',
         fontSize: '14px'
       }}>
-        <div style={{ marginBottom: '8px', color: '#90EE90' }}>
+        <div style={{ marginBottom: '8px', color: '#C8E6C9', textShadow: '0 0 5px #C8E6C9' }}>
           <strong>そうさ:</strong>
         </div>
         <div>いどう　　：やじるしキー</div>
@@ -269,14 +269,14 @@ const GameUI: React.FC = () => {
         position: 'absolute',
         top: '10px',
         right: '10px',
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        backgroundColor: 'rgba(20, 35, 20, 0.9)',
         padding: '15px',
         borderRadius: '8px',
-        border: '2px solid #4a7c59',
+        border: '2px solid #66BB6A',
         pointerEvents: 'auto',
         fontSize: '14px'
       }}>
-        <div style={{ marginBottom: '8px', color: '#90EE90' }}>
+        <div style={{ marginBottom: '8px', color: '#C8E6C9', textShadow: '0 0 5px #C8E6C9' }}>
           <strong>のうじょうのきろく:</strong>
         </div>
         <div>しゅうかくごうけい: {gameState.stats.totalHarvested}</div>
@@ -294,9 +294,9 @@ const GameUI: React.FC = () => {
           backgroundColor: 'rgba(0, 0, 0, 0.9)',
           padding: '20px',
           borderRadius: '8px',
-          border: '2px solid #90EE90',
+          border: '2px solid #C8E6C9',
           fontSize: '18px',
-          color: '#90EE90',
+          color: '#C8E6C9',
           textAlign: 'center',
           pointerEvents: 'auto',
           animation: 'fadeInOut 2s ease-in-out'
@@ -315,15 +315,15 @@ const GameUI: React.FC = () => {
           
           @keyframes pulse {
             0% { 
-              text-shadow: 0 0 5px #00FF00, 2px 2px 4px rgba(0,0,0,0.8);
+              text-shadow: 0 0 5px #A5D6A7, 2px 2px 4px rgba(0,0,0,0.8);
               transform: scale(1);
             }
             50% { 
-              text-shadow: 0 0 20px #00FF00, 0 0 30px #00FF00, 2px 2px 4px rgba(0,0,0,0.8);
+              text-shadow: 0 0 20px #A5D6A7, 0 0 30px #A5D6A7, 2px 2px 4px rgba(0,0,0,0.8);
               transform: scale(1.05);
             }
             100% { 
-              text-shadow: 0 0 5px #00FF00, 2px 2px 4px rgba(0,0,0,0.8);
+              text-shadow: 0 0 5px #A5D6A7, 2px 2px 4px rgba(0,0,0,0.8);
               transform: scale(1);
             }
           }
