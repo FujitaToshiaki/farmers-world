@@ -169,69 +169,78 @@ const GameCanvas: React.FC = () => {
       ctx.fill();
     }
 
-    // Add sparse EarthBound-style decorations on uniform tile surfaces
-    // Use tile coordinates as seed for consistent randomness
-    const tileId = x * 1000 + y;
-    const random1 = ((tileId * 9301 + 49297) % 233280) / 233280;
-    const random2 = ((tileId * 9307 + 49303) % 233280) / 233280;
-    const random3 = ((tileId * 9311 + 49309) % 233280) / 233280;
+    // Check if this tile has a building on it to avoid drawing grass decorations under buildings
+    const hasBuilding = gameState?.map.buildings?.some(building => {
+      // Check if current tile is within building's 3x3 area
+      return x >= building.x - 1 && x <= building.x + 1 && 
+             y >= building.y - 1 && y <= building.y + 1;
+    }) || false;
     
-    switch (tileType) {
-      case 'grass':
-        const grassPalette = palettes.grass;
-        
-        // Small flowers (appear on ~12% of grass tiles)
-        if (random1 < 0.12) {
-          // Small flower
-          ctx.fillStyle = grassPalette.flower;
-          const flowerX = screenX + (random2 - 0.5) * 8;
-          const flowerY = screenY + tileH/2 + (random3 - 0.5) * 4;
-          ctx.fillRect(flowerX - 1, flowerY - 1, 2, 2);
+    // Add sparse EarthBound-style decorations on uniform tile surfaces (but not under buildings)
+    if (!hasBuilding) {
+      // Use tile coordinates as seed for consistent randomness
+      const tileId = x * 1000 + y;
+      const random1 = ((tileId * 9301 + 49297) % 233280) / 233280;
+      const random2 = ((tileId * 9307 + 49303) % 233280) / 233280;
+      const random3 = ((tileId * 9311 + 49309) % 233280) / 233280;
+      
+      switch (tileType) {
+        case 'grass':
+          const grassPalette = palettes.grass;
           
-          // Flower center
-          ctx.fillStyle = grassPalette.flowerCenter;
-          ctx.fillRect(flowerX, flowerY, 1, 1);
-        }
-        
-        // Three-blade grass tufts (appear on ~18% of tiles)
-        if (random2 < 0.18) {
-          const grassX = screenX + (random1 - 0.5) * 10;
-          const grassY = screenY + tileH/2 + (random3 - 0.5) * 6;
+          // Small flowers (appear on ~12% of grass tiles)
+          if (random1 < 0.12) {
+            // Small flower
+            ctx.fillStyle = grassPalette.flower;
+            const flowerX = screenX + (random2 - 0.5) * 8;
+            const flowerY = screenY + tileH/2 + (random3 - 0.5) * 4;
+            ctx.fillRect(flowerX - 1, flowerY - 1, 2, 2);
+            
+            // Flower center
+            ctx.fillStyle = grassPalette.flowerCenter;
+            ctx.fillRect(flowerX, flowerY, 1, 1);
+          }
           
-          // Three grass blades
-          ctx.fillStyle = grassPalette.highlight;
-          // Left blade
-          ctx.fillRect(grassX - 1, grassY - 2, 1, 4);
-          // Center blade (tallest)
-          ctx.fillRect(grassX, grassY - 3, 1, 5);
-          // Right blade
-          ctx.fillRect(grassX + 1, grassY - 1, 1, 3);
+          // Three-blade grass tufts (appear on ~18% of tiles)
+          if (random2 < 0.18) {
+            const grassX = screenX + (random1 - 0.5) * 10;
+            const grassY = screenY + tileH/2 + (random3 - 0.5) * 6;
+            
+            // Three grass blades
+            ctx.fillStyle = grassPalette.highlight;
+            // Left blade
+            ctx.fillRect(grassX - 1, grassY - 2, 1, 4);
+            // Center blade (tallest)
+            ctx.fillRect(grassX, grassY - 3, 1, 5);
+            // Right blade
+            ctx.fillRect(grassX + 1, grassY - 1, 1, 3);
+            
+            // Grass blade tips (lighter green)
+            ctx.fillStyle = grassPalette.midtone;
+            ctx.fillRect(grassX - 1, grassY - 2, 1, 1);
+            ctx.fillRect(grassX, grassY - 3, 1, 1);
+            ctx.fillRect(grassX + 1, grassY - 1, 1, 1);
+          }
+          break;
           
-          // Grass blade tips (lighter green)
-          ctx.fillStyle = grassPalette.midtone;
-          ctx.fillRect(grassX - 1, grassY - 2, 1, 1);
-          ctx.fillRect(grassX, grassY - 3, 1, 1);
-          ctx.fillRect(grassX + 1, grassY - 1, 1, 1);
-        }
-        break;
-        
-      case 'soil':
-        // Clean soil with no decorations - just the base color
-        break;
-        
-      case 'water':
-        const waterPalette = palettes.water;
-        
-        // Minimal water highlights only
-        ctx.fillStyle = waterPalette.highlight;
-        ctx.globalAlpha = 0.5;
-        ctx.fillRect(screenX - 3, screenY + tileH/2, 6, 1);
-        ctx.globalAlpha = 1.0;
-        break;
-        
-      case 'path':
-        // Clean path with no decorations - just the base color
-        break;
+        case 'soil':
+          // Clean soil with no decorations - just the base color
+          break;
+          
+        case 'water':
+          const waterPalette = palettes.water;
+          
+          // Minimal water highlights only
+          ctx.fillStyle = waterPalette.highlight;
+          ctx.globalAlpha = 0.5;
+          ctx.fillRect(screenX - 3, screenY + tileH/2, 6, 1);
+          ctx.globalAlpha = 1.0;
+          break;
+          
+        case 'path':
+          // Clean path with no decorations - just the base color
+          break;
+      }
     }
   }, [gridToScreen]);
 
@@ -252,7 +261,7 @@ const GameCanvas: React.FC = () => {
       [screenX - tileW/2, screenY + tileH/2]  // left point
     ];
     
-    // Block type color palettes (same structure as map tiles)
+    // Block type color palettes with improved textures
     const blockPalettes = {
       wall: { top: '#D2B48C', left: '#C8A575', right: '#B8956F' },
       door: { top: '#654321', left: '#5A3A1C', right: '#4F3318' },
@@ -296,43 +305,96 @@ const GameCanvas: React.FC = () => {
     // Add block-specific details AFTER the base tile is drawn
     switch (blockType) {
       case 'door':
-        // Door details overlaid on the tile
+        // Improved door with wood grain pattern
         ctx.fillStyle = '#8B4513';
-        ctx.fillRect(screenX - 6, screenY + 6, 12, 1);
-        ctx.fillRect(screenX - 6, screenY + 14, 12, 1);
-        ctx.fillRect(screenX - 6, screenY + 6, 1, 8);
-        ctx.fillRect(screenX + 5, screenY + 6, 1, 8);
-        // Door handle
+        // Door frame (thicker)
+        ctx.fillRect(screenX - 10, screenY + 4, 20, 2);  // Top frame
+        ctx.fillRect(screenX - 10, screenY + 16, 20, 2); // Bottom frame  
+        ctx.fillRect(screenX - 10, screenY + 4, 2, 14);  // Left frame
+        ctx.fillRect(screenX + 8, screenY + 4, 2, 14);   // Right frame
+        
+        // Wood grain lines
+        ctx.fillStyle = '#654321';
+        ctx.fillRect(screenX - 6, screenY + 7, 12, 1);
+        ctx.fillRect(screenX - 6, screenY + 10, 12, 1);
+        ctx.fillRect(screenX - 6, screenY + 13, 12, 1);
+        
+        // Door handle (larger and more detailed)
         ctx.fillStyle = '#FFD700';
-        ctx.fillRect(screenX + 3, screenY + 10, 2, 2);
+        ctx.fillRect(screenX + 4, screenY + 9, 3, 4);
+        ctx.fillStyle = '#DAA520';
+        ctx.fillRect(screenX + 5, screenY + 10, 1, 2);
         break;
         
       case 'window':
-        // Window glass centered on tile
-        ctx.fillStyle = '#87CEEB';
-        ctx.fillRect(screenX - 8, screenY + 8, 16, 6);
-        // Window frame
+        // Improved window with better frame and glass
+        // Window frame (stone/wood)
         ctx.fillStyle = '#8B4513';
-        ctx.strokeStyle = '#8B4513';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(screenX - 9, screenY + 7, 18, 8);
-        // Window cross
-        ctx.beginPath();
-        ctx.moveTo(screenX, screenY + 7);
-        ctx.lineTo(screenX, screenY + 15);
-        ctx.moveTo(screenX - 9, screenY + 11);
-        ctx.lineTo(screenX + 9, screenY + 11);
-        ctx.stroke();
+        ctx.fillRect(screenX - 12, screenY + 6, 24, 10);
+        
+        // Window glass (4 panes)
+        ctx.fillStyle = '#87CEEB';
+        // Top left pane
+        ctx.fillRect(screenX - 10, screenY + 8, 8, 3);
+        // Top right pane  
+        ctx.fillRect(screenX + 2, screenY + 8, 8, 3);
+        // Bottom left pane
+        ctx.fillRect(screenX - 10, screenY + 12, 8, 3);
+        // Bottom right pane
+        ctx.fillRect(screenX + 2, screenY + 12, 8, 3);
+        
+        // Window mullions (cross bars)
+        ctx.fillStyle = '#654321';
+        ctx.fillRect(screenX - 1, screenY + 8, 2, 7);  // Vertical bar
+        ctx.fillRect(screenX - 10, screenY + 10, 20, 1); // Horizontal bar
+        
+        // Window sill
+        ctx.fillStyle = '#A0825A';
+        ctx.fillRect(screenX - 13, screenY + 15, 26, 2);
+        break;
+        
+      case 'roof':
+        // Add roof tile texture
+        ctx.fillStyle = '#654321';
+        // Roof tile lines (horizontal)
+        for (let i = 0; i < 3; i++) {
+          ctx.fillRect(screenX - tileW/2 + 4, screenY + 4 + i * 4, tileW - 8, 1);
+        }
+        // Roof tile vertical separators
+        for (let i = 0; i < 4; i++) {
+          ctx.fillRect(screenX - tileW/2 + 8 + i * 8, screenY + 4, 1, 8);
+        }
         break;
         
       case 'chimney':
-        // Chimney details
+        // Improved chimney with brick pattern
         ctx.fillStyle = '#A0A0A0';
-        ctx.fillRect(screenX - 4, screenY + 4, 8, 8);
-        // Smoke
-        ctx.fillStyle = 'rgba(200, 200, 200, 0.6)';
-        ctx.fillRect(screenX - 1, screenY - 4, 2, 3);
-        ctx.fillRect(screenX + 1, screenY - 8, 2, 3);
+        ctx.fillRect(screenX - 6, screenY + 2, 12, 12);
+        
+        // Brick pattern
+        ctx.fillStyle = '#808080';
+        // Horizontal mortar lines
+        ctx.fillRect(screenX - 6, screenY + 5, 12, 1);
+        ctx.fillRect(screenX - 6, screenY + 8, 12, 1);
+        ctx.fillRect(screenX - 6, screenY + 11, 12, 1);
+        // Vertical mortar lines (offset pattern)
+        ctx.fillRect(screenX - 2, screenY + 2, 1, 3);
+        ctx.fillRect(screenX + 2, screenY + 2, 1, 3);
+        ctx.fillRect(screenX, screenY + 5, 1, 3);
+        ctx.fillRect(screenX - 4, screenY + 8, 1, 3);
+        ctx.fillRect(screenX + 4, screenY + 8, 1, 3);
+        
+        // Chimney cap
+        ctx.fillStyle = '#696969';
+        ctx.fillRect(screenX - 8, screenY + 1, 16, 2);
+        
+        // Enhanced smoke
+        ctx.fillStyle = 'rgba(200, 200, 200, 0.7)';
+        ctx.fillRect(screenX - 2, screenY - 6, 2, 4);
+        ctx.fillRect(screenX, screenY - 10, 3, 4);
+        ctx.fillRect(screenX + 2, screenY - 8, 2, 3);
+        ctx.fillStyle = 'rgba(180, 180, 180, 0.5)';
+        ctx.fillRect(screenX + 3, screenY - 12, 2, 3);
         break;
     }
   }, [gridToScreen]);
