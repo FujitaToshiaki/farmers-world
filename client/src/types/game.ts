@@ -24,6 +24,7 @@ export interface GameMap {
   height: number;
   tiles: MapTile[][];
   trees: { x: number; y: number }[];
+  buildings: { x: number; y: number; type: string }[];
 }
 
 export interface Player {
