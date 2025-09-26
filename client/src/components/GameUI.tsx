@@ -150,7 +150,8 @@ const GameUI: React.FC = () => {
               color: '#00FF00',
               fontFamily: '"M PLUS Rounded 1c", sans-serif',
               textShadow: '0 0 10px #00FF00, 2px 2px 4px rgba(0,0,0,0.8)',
-              animation: 'pulse 2s infinite ease-in-out'
+              animation: isPaused ? 'none' : 'pulse 2s infinite ease-in-out',
+              opacity: isPaused ? 0.7 : 1
             }}>
               {gameState.calendar.monthName}
             </div>
@@ -181,7 +182,8 @@ const GameUI: React.FC = () => {
                   height: '4px',
                   borderRadius: '50%',
                   backgroundColor: i <= (gameState.calendar.month % 4) + 1 ? '#00FF00' : '#333',
-                  boxShadow: i <= (gameState.calendar.month % 4) + 1 ? '0 0 4px #00FF00' : 'none'
+                  boxShadow: i <= (gameState.calendar.month % 4) + 1 ? '0 0 4px #00FF00' : 'none',
+                  opacity: isPaused ? 0.5 : 1
                 }} />
               ))}
             </div>
