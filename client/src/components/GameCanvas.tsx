@@ -406,15 +406,15 @@ const GameCanvas: React.FC = () => {
     ctx.fillRect(screenX + 5, screenY, 3, 4);
   }, [gridToScreen]);
 
-  // Draw quarter-view isometric player with EarthBound style
+  // Draw quarter-view isometric player with walking animation
   const drawQuarterViewPlayer = useCallback((ctx: CanvasRenderingContext2D, player: any) => {
-    const playerHeight = 1; // Player is standing on ground level
+    const playerHeight = 0.2; // Lower to make player touch ground better
     const { screenX, screenY } = gridToScreen(player.x, player.y, playerHeight);
     
     // Player ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();
-    ctx.ellipse(screenX, screenY + 8, 10, 5, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX, screenY + 2, 10, 5, 0, 0, 2 * Math.PI);
     ctx.fill();
     
     // Character dimensions
@@ -422,79 +422,104 @@ const GameCanvas: React.FC = () => {
     const bodyHeight = 12;
     const headSize = 8;
     
-    // Legs
+    // Walking animation calculation
+    const isWalking = player.isMoving;
+    const walkCycle = Math.floor((player.animationTimer || 0) / 8) % 2; // Changes every 8 frames
+    const legOffset = isWalking ? (walkCycle === 0 ? 1 : -1) : 0;
+    
+    // Adjust base Y position for better ground contact
+    const baseY = screenY - 2;
+    
+    // Legs with walking animation
     ctx.fillStyle = '#4A90E2';
-    ctx.fillRect(screenX - 3, screenY - 6, 2, 8); // Left leg
-    ctx.fillRect(screenX + 1, screenY - 6, 2, 8); // Right leg
+    if (isWalking) {
+      // Alternating leg positions for walking animation
+      ctx.fillRect(screenX - 3, baseY - 4 + legOffset, 2, 6); // Left leg
+      ctx.fillRect(screenX + 1, baseY - 4 - legOffset, 2, 6); // Right leg
+    } else {
+      // Static legs when not walking
+      ctx.fillRect(screenX - 3, baseY - 4, 2, 6); // Left leg
+      ctx.fillRect(screenX + 1, baseY - 4, 2, 6); // Right leg
+    }
     
     // Leg highlights
     ctx.fillStyle = '#5BA3F5';
-    ctx.fillRect(screenX - 3, screenY - 6, 1, 6);
-    ctx.fillRect(screenX + 1, screenY - 6, 1, 6);
+    if (isWalking) {
+      ctx.fillRect(screenX - 3, baseY - 4 + legOffset, 1, 4);
+      ctx.fillRect(screenX + 1, baseY - 4 - legOffset, 1, 4);
+    } else {
+      ctx.fillRect(screenX - 3, baseY - 4, 1, 4);
+      ctx.fillRect(screenX + 1, baseY - 4, 1, 4);
+    }
     
-    // Body (shirt)
+    // Body (shirt) - slight bob when walking
+    const bodyBob = isWalking ? Math.sin((player.animationTimer || 0) / 4) * 0.5 : 0;
+    const bodyY = baseY - bodyHeight - 4 + bodyBob;
+    
     ctx.fillStyle = '#FF6B6B';
-    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight - 6, bodyWidth, bodyHeight);
+    ctx.fillRect(screenX - bodyWidth/2, bodyY, bodyWidth, bodyHeight);
     
     // Body highlights
     ctx.fillStyle = '#FF9999';
-    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight - 6, bodyWidth - 1, 2); // Top
-    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight - 6, 1, bodyHeight - 1); // Left side
+    ctx.fillRect(screenX - bodyWidth/2, bodyY, bodyWidth - 1, 2); // Top
+    ctx.fillRect(screenX - bodyWidth/2, bodyY, 1, bodyHeight - 1); // Left side
     
-    // Arms
+    // Arms with slight swing when walking
+    const armSwing = isWalking ? Math.sin((player.animationTimer || 0) / 6) * 1 : 0;
     ctx.fillStyle = '#FFB366';
-    ctx.fillRect(screenX - 6, screenY - 14, 2, 8); // Left arm
-    ctx.fillRect(screenX + 4, screenY - 14, 2, 8); // Right arm
+    ctx.fillRect(screenX - 6, bodyY + 2 + armSwing, 2, 8); // Left arm
+    ctx.fillRect(screenX + 4, bodyY + 2 - armSwing, 2, 8); // Right arm
     
-    // Head (skin tone)
+    // Head (skin tone) - same bob as body
+    const headY = bodyY - headSize;
     ctx.fillStyle = '#FFD1A6';
-    ctx.fillRect(screenX - headSize/2, screenY - bodyHeight - headSize - 6, headSize, headSize);
+    ctx.fillRect(screenX - headSize/2, headY, headSize, headSize);
     
     // Head highlights
     ctx.fillStyle = '#FFE0B8';
-    ctx.fillRect(screenX - headSize/2, screenY - bodyHeight - headSize - 6, headSize - 1, 2);
-    ctx.fillRect(screenX - headSize/2, screenY - bodyHeight - headSize - 6, 1, headSize - 1);
+    ctx.fillRect(screenX - headSize/2, headY, headSize - 1, 2);
+    ctx.fillRect(screenX - headSize/2, headY, 1, headSize - 1);
     
     // Hair
     ctx.fillStyle = '#8B4513';
-    ctx.fillRect(screenX - headSize/2, screenY - bodyHeight - headSize - 6, headSize, 3);
-    ctx.fillRect(screenX - headSize/2 - 1, screenY - bodyHeight - headSize - 5, 2, 4);
-    ctx.fillRect(screenX + headSize/2 - 1, screenY - bodyHeight - headSize - 5, 2, 4);
+    ctx.fillRect(screenX - headSize/2, headY, headSize, 3);
+    ctx.fillRect(screenX - headSize/2 - 1, headY + 1, 2, 4);
+    ctx.fillRect(screenX + headSize/2 - 1, headY + 1, 2, 4);
     
     // Eyes
     ctx.fillStyle = '#000000';
-    ctx.fillRect(screenX - 2, screenY - bodyHeight - headSize - 3, 1, 1); // Left eye
-    ctx.fillRect(screenX + 1, screenY - bodyHeight - headSize - 3, 1, 1); // Right eye
+    ctx.fillRect(screenX - 2, headY + 3, 1, 1); // Left eye
+    ctx.fillRect(screenX + 1, headY + 3, 1, 1); // Right eye
 
     // Direction indicator (small hat or cap)
     ctx.fillStyle = '#228B22';
     const capSize = 4;
     let dirX = screenX;
-    let dirY = screenY - bodyHeight/2;
+    let dirY = bodyY + bodyHeight/2;
 
     switch (player.direction) {
       case 'up':
         dirY -= 8;
         ctx.fillRect(dirX - capSize/2, dirY - capSize, capSize, capSize);
-        ctx.fillStyle = '#FF6666';
+        ctx.fillStyle = '#32CD32';
         ctx.fillRect(dirX - capSize/2, dirY - capSize, 2, 2);
         break;
       case 'down':
         dirY += 4;
         ctx.fillRect(dirX - capSize/2, dirY, capSize, capSize);
-        ctx.fillStyle = '#FF6666';
+        ctx.fillStyle = '#32CD32';
         ctx.fillRect(dirX - capSize/2, dirY, 2, 2);
         break;
       case 'left':
         dirX -= 8;
         ctx.fillRect(dirX - capSize, dirY - capSize/2, capSize, capSize);
-        ctx.fillStyle = '#FF6666';
+        ctx.fillStyle = '#32CD32';
         ctx.fillRect(dirX - capSize, dirY - capSize/2, 2, 2);
         break;
       case 'right':
         dirX += 8;
         ctx.fillRect(dirX, dirY - capSize/2, capSize, capSize);
-        ctx.fillStyle = '#FF6666';
+        ctx.fillStyle = '#32CD32';
         ctx.fillRect(dirX, dirY - capSize/2, 2, 2);
         break;
     }

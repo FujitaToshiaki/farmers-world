@@ -30,6 +30,8 @@ export interface Player {
   x: number;
   y: number;
   direction: Direction;
+  isMoving: boolean;
+  animationTimer: number;
 }
 
 export interface Inventory {

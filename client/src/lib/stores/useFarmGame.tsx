@@ -34,7 +34,9 @@ export const useFarmGame = create<FarmGameState>()(
       const initialPlayer: Player = {
         x: 5,
         y: 5,
-        direction: 'down'
+        direction: 'down',
+        isMoving: false,
+        animationTimer: 0
       };
 
       const initialGameState: GameState = {
@@ -81,6 +83,23 @@ export const useFarmGame = create<FarmGameState>()(
         get().movePlayer('right');
         moved = true;
       }
+
+      // Update player movement state and animation
+      set((state) => {
+        if (!state.gameState) return {};
+        
+        const player = state.gameState.player;
+        return {
+          gameState: {
+            ...state.gameState,
+            player: {
+              ...player,
+              isMoving: moved,
+              animationTimer: moved ? player.animationTimer + 1 : 0
+            }
+          }
+        };
+      });
 
       // Update game time
       set((state) => ({
@@ -180,7 +199,9 @@ export const useFarmGame = create<FarmGameState>()(
               ...state.gameState,
               player: {
                 ...player,
-                direction
+                direction,
+                isMoving: false,
+                animationTimer: 0
               }
             }
           };
@@ -193,7 +214,9 @@ export const useFarmGame = create<FarmGameState>()(
               ...player,
               x: newX,
               y: newY,
-              direction
+              direction,
+              isMoving: true,
+              animationTimer: player.animationTimer + 1
             }
           }
         };
