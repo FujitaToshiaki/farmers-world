@@ -1,6 +1,6 @@
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
-export type TileType = 'grass' | 'soil' | 'water';
+export type TileType = 'grass' | 'soil' | 'water' | 'path';
 
 export type CropStage = 'seed' | 'sprout' | 'mature';
 
@@ -14,12 +14,14 @@ export interface MapTile {
   type: TileType;
   crop: Crop | null;
   weed: boolean;
+  tree: boolean;
 }
 
 export interface GameMap {
   width: number;
   height: number;
   tiles: MapTile[][];
+  trees: { x: number; y: number }[];
 }
 
 export interface Player {

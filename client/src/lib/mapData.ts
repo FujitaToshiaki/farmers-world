@@ -36,7 +36,8 @@ export function createTileFromLayout(
       return {
         type: 'water',
         crop: null,
-        weed: false
+        weed: false,
+        tree: false
       };
     }
   }
@@ -48,7 +49,8 @@ export function createTileFromLayout(
       return {
         type: 'soil',
         crop: null,
-        weed: false
+        weed: false,
+        tree: false
       };
     }
   }
@@ -57,7 +59,8 @@ export function createTileFromLayout(
   const tile: MapTile = {
     type: 'grass',
     crop: null,
-    weed: false
+    weed: false,
+    tree: false
   };
 
   // Add initial weeds

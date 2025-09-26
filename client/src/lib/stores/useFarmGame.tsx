@@ -19,6 +19,7 @@ interface FarmGameState {
   harvestCrop: (x: number, y: number) => void;
   removeWeed: (x: number, y: number) => void;
   setLastAction: (action: string) => void;
+  updateCropsAndWeeds: () => void;
 }
 
 export const useFarmGame = create<FarmGameState>()(
@@ -170,10 +171,10 @@ export const useFarmGame = create<FarmGameState>()(
             break;
         }
 
-        // Check if the new position is valid (not water)
+        // Check if the new position is valid (not water or tree)
         const targetTile = state.gameState.map.tiles[newY][newX];
-        if (targetTile.type === 'water') {
-          // Can't move into water, just change direction
+        if (targetTile.type === 'water' || targetTile.tree) {
+          // Can't move into water or trees, just change direction
           return {
             gameState: {
               ...state.gameState,
