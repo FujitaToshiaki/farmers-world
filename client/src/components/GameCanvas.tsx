@@ -197,54 +197,83 @@ const GameCanvas: React.FC = () => {
     // Tree ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();
-    ctx.ellipse(screenX, screenY + 16, 12, 6, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX, screenY + 16, 14, 7, 0, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Tree trunk in quarter-view
-    const trunkWidth = 6;
-    const trunkHeight = 20;
+    // Tree trunk in quarter-view with natural texture
+    const trunkWidth = 8;
+    const trunkHeight = 24;
     
+    // Main trunk
     ctx.fillStyle = '#8B4513';
     ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, trunkWidth, trunkHeight);
+    
+    // Trunk bark texture
+    ctx.fillStyle = '#654321';
+    ctx.fillRect(screenX - trunkWidth/2 + 1, screenY - trunkHeight/2 + 3, 1, 3);
+    ctx.fillRect(screenX - trunkWidth/2 + 3, screenY - trunkHeight/2 + 8, 1, 2);
+    ctx.fillRect(screenX - trunkWidth/2 + 5, screenY - trunkHeight/2 + 5, 1, 4);
     
     // Trunk highlighting (quarter-view lighting)
     ctx.fillStyle = '#D2691E';
     ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, trunkWidth - 1, 2); // Top
-    ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, 1, trunkHeight - 1); // Left
+    ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, 2, trunkHeight - 1); // Left
     
     // Trunk shadow (quarter-view depth)
-    ctx.fillStyle = '#654321';
-    ctx.fillRect(screenX - trunkWidth/2 + 1, screenY + trunkHeight/2 - 2, trunkWidth - 1, 2); // Bottom
-    ctx.fillRect(screenX + trunkWidth/2 - 1, screenY - trunkHeight/2 + 1, 1, trunkHeight - 1); // Right
+    ctx.fillStyle = '#5D2F11';
+    ctx.fillRect(screenX - trunkWidth/2 + 2, screenY + trunkHeight/2 - 2, trunkWidth - 2, 2); // Bottom
+    ctx.fillRect(screenX + trunkWidth/2 - 2, screenY - trunkHeight/2 + 2, 2, trunkHeight - 2); // Right
     
-    // Tree crown in quarter-view (elevated above trunk)
-    const crownWidth = 28;
-    const crownHeight = 20;
-    const crownY = screenY - trunkHeight/2 - crownHeight/2;
+    // Tree crown with multiple leaf layers for depth
+    const crownY = screenY - trunkHeight/2 - 12;
     
-    // Crown main body
+    // Back layer of leaves (darker)
     ctx.fillStyle = '#228B22';
-    ctx.fillRect(screenX - crownWidth/2, crownY, crownWidth, crownHeight);
+    ctx.beginPath();
+    ctx.ellipse(screenX - 4, crownY - 8, 12, 8, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(screenX + 6, crownY - 4, 10, 6, 0, 0, 2 * Math.PI);
+    ctx.fill();
     
-    // Crown shaping for organic look
-    ctx.fillRect(screenX - crownWidth/2 + 2, crownY - 2, crownWidth - 4, 2);
-    ctx.fillRect(screenX - crownWidth/2 + 4, crownY - 4, crownWidth - 8, 2);
-    
-    // Crown highlighting (quarter-view lighting)
-    ctx.fillStyle = '#90EE90';
-    ctx.fillRect(screenX - crownWidth/2, crownY, crownWidth - 2, 2); // Top
-    ctx.fillRect(screenX - crownWidth/2, crownY, 2, crownHeight - 2); // Left
-    
-    // Crown shadow (quarter-view depth)
-    ctx.fillStyle = '#1A5A1A';
-    ctx.fillRect(screenX - crownWidth/2 + 2, crownY + crownHeight - 2, crownWidth - 2, 2); // Bottom
-    ctx.fillRect(screenX + crownWidth/2 - 2, crownY + 2, 2, crownHeight - 2); // Right
-    
-    // Small leaf details
+    // Middle layer of leaves
     ctx.fillStyle = '#32CD32';
-    ctx.fillRect(screenX - 10, crownY + 4, 3, 3);
-    ctx.fillRect(screenX + 7, crownY + 8, 3, 3);
-    ctx.fillRect(screenX - 2, crownY - 2, 2, 3);
+    ctx.beginPath();
+    ctx.ellipse(screenX, crownY - 6, 14, 10, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(screenX - 6, crownY, 8, 6, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    
+    // Front layer of leaves (lightest)
+    ctx.fillStyle = '#7CFC00';
+    ctx.beginPath();
+    ctx.ellipse(screenX + 2, crownY - 2, 10, 8, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    
+    // Individual leaf details
+    ctx.fillStyle = '#9AFF9A';
+    ctx.fillRect(screenX - 8, crownY - 8, 2, 2);
+    ctx.fillRect(screenX + 6, crownY - 10, 2, 2);
+    ctx.fillRect(screenX - 2, crownY + 4, 2, 2);
+    ctx.fillRect(screenX + 8, crownY - 2, 2, 2);
+    
+    // Branches visible through leaves
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(screenX - 6, crownY - 2, 3, 1);
+    ctx.fillRect(screenX + 4, crownY - 6, 3, 1);
+    ctx.fillRect(screenX - 2, crownY + 2, 2, 1);
+    
+    // Additional leaf highlights for natural appearance
+    ctx.fillStyle = '#90EE90';
+    ctx.fillRect(screenX - 10, crownY - 6, 3, 2);
+    ctx.fillRect(screenX + 4, crownY - 8, 3, 2);
+    ctx.fillRect(screenX - 1, crownY + 2, 2, 2);
+    
+    // Small shadow details under leaves
+    ctx.fillStyle = '#1A5A1A';
+    ctx.fillRect(screenX - 6, crownY + 6, 2, 1);
+    ctx.fillRect(screenX + 2, crownY + 4, 2, 1);
   }, [gridToScreen]);
 
   // Draw quarter-view isometric crops with EarthBound style and 3D depth
@@ -367,57 +396,88 @@ const GameCanvas: React.FC = () => {
     // Player ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();
-    ctx.ellipse(screenX, screenY + 8, 8, 4, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX, screenY + 8, 10, 5, 0, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Player body as a 3D character in quarter-view
-    const bodyWidth = 12;
-    const bodyHeight = 16;
+    // Character dimensions
+    const bodyWidth = 8;
+    const bodyHeight = 12;
+    const headSize = 8;
     
-    // Main body
+    // Legs
+    ctx.fillStyle = '#4A90E2';
+    ctx.fillRect(screenX - 3, screenY - 6, 2, 8); // Left leg
+    ctx.fillRect(screenX + 1, screenY - 6, 2, 8); // Right leg
+    
+    // Leg highlights
+    ctx.fillStyle = '#5BA3F5';
+    ctx.fillRect(screenX - 3, screenY - 6, 1, 6);
+    ctx.fillRect(screenX + 1, screenY - 6, 1, 6);
+    
+    // Body (shirt)
     ctx.fillStyle = '#FF6B6B';
-    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight, bodyWidth, bodyHeight);
+    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight - 6, bodyWidth, bodyHeight);
     
-    // Body highlights (quarter-view lighting)
+    // Body highlights
     ctx.fillStyle = '#FF9999';
-    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight, bodyWidth - 2, 2); // Top
-    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight, 2, bodyHeight - 2); // Left side
+    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight - 6, bodyWidth - 1, 2); // Top
+    ctx.fillRect(screenX - bodyWidth/2, screenY - bodyHeight - 6, 1, bodyHeight - 1); // Left side
     
-    // Body shadows (quarter-view depth)
-    ctx.fillStyle = '#CC5555';
-    ctx.fillRect(screenX - bodyWidth/2 + 2, screenY - 2, bodyWidth - 2, 2); // Bottom
-    ctx.fillRect(screenX + bodyWidth/2 - 2, screenY - bodyHeight + 2, 2, bodyHeight - 2); // Right side
+    // Arms
+    ctx.fillStyle = '#FFB366';
+    ctx.fillRect(screenX - 6, screenY - 14, 2, 8); // Left arm
+    ctx.fillRect(screenX + 4, screenY - 14, 2, 8); // Right arm
+    
+    // Head (skin tone)
+    ctx.fillStyle = '#FFD1A6';
+    ctx.fillRect(screenX - headSize/2, screenY - bodyHeight - headSize - 6, headSize, headSize);
+    
+    // Head highlights
+    ctx.fillStyle = '#FFE0B8';
+    ctx.fillRect(screenX - headSize/2, screenY - bodyHeight - headSize - 6, headSize - 1, 2);
+    ctx.fillRect(screenX - headSize/2, screenY - bodyHeight - headSize - 6, 1, headSize - 1);
+    
+    // Hair
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(screenX - headSize/2, screenY - bodyHeight - headSize - 6, headSize, 3);
+    ctx.fillRect(screenX - headSize/2 - 1, screenY - bodyHeight - headSize - 5, 2, 4);
+    ctx.fillRect(screenX + headSize/2 - 1, screenY - bodyHeight - headSize - 5, 2, 4);
+    
+    // Eyes
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(screenX - 2, screenY - bodyHeight - headSize - 3, 1, 1); // Left eye
+    ctx.fillRect(screenX + 1, screenY - bodyHeight - headSize - 3, 1, 1); // Right eye
 
-    // Direction indicator with quarter-view positioning
-    ctx.fillStyle = '#FF0000';
-    const dirSize = 6;
+    // Direction indicator (small hat or cap)
+    ctx.fillStyle = '#228B22';
+    const capSize = 4;
     let dirX = screenX;
     let dirY = screenY - bodyHeight/2;
 
     switch (player.direction) {
       case 'up':
         dirY -= 8;
-        ctx.fillRect(dirX - dirSize/2, dirY - dirSize, dirSize, dirSize);
+        ctx.fillRect(dirX - capSize/2, dirY - capSize, capSize, capSize);
         ctx.fillStyle = '#FF6666';
-        ctx.fillRect(dirX - dirSize/2, dirY - dirSize, 2, 2);
+        ctx.fillRect(dirX - capSize/2, dirY - capSize, 2, 2);
         break;
       case 'down':
         dirY += 4;
-        ctx.fillRect(dirX - dirSize/2, dirY, dirSize, dirSize);
+        ctx.fillRect(dirX - capSize/2, dirY, capSize, capSize);
         ctx.fillStyle = '#FF6666';
-        ctx.fillRect(dirX - dirSize/2, dirY, 2, 2);
+        ctx.fillRect(dirX - capSize/2, dirY, 2, 2);
         break;
       case 'left':
         dirX -= 8;
-        ctx.fillRect(dirX - dirSize, dirY - dirSize/2, dirSize, dirSize);
+        ctx.fillRect(dirX - capSize, dirY - capSize/2, capSize, capSize);
         ctx.fillStyle = '#FF6666';
-        ctx.fillRect(dirX - dirSize, dirY - dirSize/2, 2, 2);
+        ctx.fillRect(dirX - capSize, dirY - capSize/2, 2, 2);
         break;
       case 'right':
         dirX += 8;
-        ctx.fillRect(dirX, dirY - dirSize/2, dirSize, dirSize);
+        ctx.fillRect(dirX, dirY - capSize/2, capSize, capSize);
         ctx.fillStyle = '#FF6666';
-        ctx.fillRect(dirX, dirY - dirSize/2, 2, 2);
+        ctx.fillRect(dirX, dirY - capSize/2, 2, 2);
         break;
     }
   }, [gridToScreen]);
