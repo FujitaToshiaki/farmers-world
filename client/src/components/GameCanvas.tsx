@@ -189,91 +189,109 @@ const GameCanvas: React.FC = () => {
     }
   }, [gridToScreen]);
 
-  // Draw quarter-view isometric tree with EarthBound style and 3D depth
+  // Draw quarter-view isometric tree with realistic, full canopy style
   const drawQuarterViewTree = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
     const treeHeight = 2; // Trees are elevated above ground
     const { screenX, screenY } = gridToScreen(gridX, gridY, treeHeight);
     
-    // Tree ground shadow
+    // Tree ground shadow (larger for fuller tree)
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();
-    ctx.ellipse(screenX, screenY + 16, 14, 7, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX, screenY + 18, 18, 9, 0, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Tree trunk in quarter-view with natural texture
-    const trunkWidth = 8;
-    const trunkHeight = 24;
+    // Tree trunk - more realistic proportions
+    const trunkWidth = 6;
+    const trunkHeight = 20;
     
-    // Main trunk
+    // Main trunk with natural color
     ctx.fillStyle = '#8B4513';
     ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, trunkWidth, trunkHeight);
     
-    // Trunk bark texture
+    // Trunk bark texture - more detailed
     ctx.fillStyle = '#654321';
-    ctx.fillRect(screenX - trunkWidth/2 + 1, screenY - trunkHeight/2 + 3, 1, 3);
-    ctx.fillRect(screenX - trunkWidth/2 + 3, screenY - trunkHeight/2 + 8, 1, 2);
-    ctx.fillRect(screenX - trunkWidth/2 + 5, screenY - trunkHeight/2 + 5, 1, 4);
+    for (let i = 0; i < 3; i++) {
+      const barkY = screenY - trunkHeight/2 + i * 6;
+      ctx.fillRect(screenX - trunkWidth/2 + 1, barkY, 1, 2);
+      ctx.fillRect(screenX - trunkWidth/2 + 3, barkY + 2, 1, 2);
+      ctx.fillRect(screenX - trunkWidth/2 + 4, barkY + 1, 1, 1);
+    }
     
-    // Trunk highlighting (quarter-view lighting)
+    // Trunk highlighting
     ctx.fillStyle = '#D2691E';
-    ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, trunkWidth - 1, 2); // Top
-    ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, 2, trunkHeight - 1); // Left
+    ctx.fillRect(screenX - trunkWidth/2, screenY - trunkHeight/2, 2, trunkHeight - 1);
     
-    // Trunk shadow (quarter-view depth)
-    ctx.fillStyle = '#5D2F11';
-    ctx.fillRect(screenX - trunkWidth/2 + 2, screenY + trunkHeight/2 - 2, trunkWidth - 2, 2); // Bottom
-    ctx.fillRect(screenX + trunkWidth/2 - 2, screenY - trunkHeight/2 + 2, 2, trunkHeight - 2); // Right
+    // Create a full, rounded canopy like the reference image
+    const crownY = screenY - trunkHeight/2 - 8;
     
-    // Tree crown with multiple leaf layers for depth
-    const crownY = screenY - trunkHeight/2 - 12;
+    // Large main canopy (darkest layer - back)
+    ctx.fillStyle = '#1a5c1a';
+    ctx.beginPath();
+    ctx.ellipse(screenX, crownY - 5, 20, 15, 0, 0, 2 * Math.PI);
+    ctx.fill();
     
-    // Back layer of leaves (darker)
+    // Secondary canopy clusters (medium shade)
     ctx.fillStyle = '#228B22';
     ctx.beginPath();
-    ctx.ellipse(screenX - 4, crownY - 8, 12, 8, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX - 8, crownY - 8, 12, 10, 0, 0, 2 * Math.PI);
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(screenX + 6, crownY - 4, 10, 6, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX + 6, crownY - 6, 14, 12, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(screenX - 2, crownY + 2, 16, 8, 0, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Middle layer of leaves
+    // Brighter leaf clusters (foreground)
     ctx.fillStyle = '#32CD32';
     ctx.beginPath();
-    ctx.ellipse(screenX, crownY - 6, 14, 10, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX - 6, crownY - 10, 10, 8, 0, 0, 2 * Math.PI);
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(screenX - 6, crownY, 8, 6, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX + 4, crownY - 8, 12, 10, 0, 0, 2 * Math.PI);
     ctx.fill();
-    
-    // Front layer of leaves (lightest)
-    ctx.fillStyle = '#7CFC00';
     ctx.beginPath();
-    ctx.ellipse(screenX + 2, crownY - 2, 10, 8, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX - 10, crownY, 8, 6, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(screenX + 8, crownY - 2, 10, 8, 0, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Individual leaf details
-    ctx.fillStyle = '#9AFF9A';
-    ctx.fillRect(screenX - 8, crownY - 8, 2, 2);
-    ctx.fillRect(screenX + 6, crownY - 10, 2, 2);
-    ctx.fillRect(screenX - 2, crownY + 4, 2, 2);
-    ctx.fillRect(screenX + 8, crownY - 2, 2, 2);
-    
-    // Branches visible through leaves
-    ctx.fillStyle = '#8B4513';
-    ctx.fillRect(screenX - 6, crownY - 2, 3, 1);
-    ctx.fillRect(screenX + 4, crownY - 6, 3, 1);
-    ctx.fillRect(screenX - 2, crownY + 2, 2, 1);
-    
-    // Additional leaf highlights for natural appearance
+    // Brightest leaf highlights
     ctx.fillStyle = '#90EE90';
-    ctx.fillRect(screenX - 10, crownY - 6, 3, 2);
-    ctx.fillRect(screenX + 4, crownY - 8, 3, 2);
-    ctx.fillRect(screenX - 1, crownY + 2, 2, 2);
+    ctx.beginPath();
+    ctx.ellipse(screenX - 4, crownY - 12, 6, 4, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(screenX + 6, crownY - 10, 8, 6, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(screenX - 8, crownY - 2, 4, 3, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(screenX + 10, crownY, 6, 4, 0, 0, 2 * Math.PI);
+    ctx.fill();
     
-    // Small shadow details under leaves
-    ctx.fillStyle = '#1A5A1A';
-    ctx.fillRect(screenX - 6, crownY + 6, 2, 1);
-    ctx.fillRect(screenX + 2, crownY + 4, 2, 1);
+    // Very bright highlights for depth
+    ctx.fillStyle = '#9AFF9A';
+    ctx.fillRect(screenX - 2, crownY - 14, 2, 2);
+    ctx.fillRect(screenX + 8, crownY - 12, 2, 2);
+    ctx.fillRect(screenX - 12, crownY - 4, 2, 2);
+    ctx.fillRect(screenX + 12, crownY - 2, 2, 2);
+    ctx.fillRect(screenX - 6, crownY + 4, 2, 2);
+    ctx.fillRect(screenX + 2, crownY + 2, 2, 2);
+    
+    // Branch structure visible through leaves
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(screenX - 8, crownY - 4, 4, 1);
+    ctx.fillRect(screenX + 2, crownY - 6, 6, 1);
+    ctx.fillRect(screenX - 4, crownY + 1, 3, 1);
+    
+    // Deep shadow areas for realistic depth
+    ctx.fillStyle = '#0F3F0F';
+    ctx.fillRect(screenX - 14, crownY + 2, 3, 2);
+    ctx.fillRect(screenX + 8, crownY + 4, 3, 2);
+    ctx.fillRect(screenX - 2, crownY + 6, 4, 1);
   }, [gridToScreen]);
 
   // Draw quarter-view isometric crops with EarthBound style and 3D depth
