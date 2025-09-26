@@ -15,8 +15,9 @@ const GameUI: React.FC = () => {
       bottom: 0,
       pointerEvents: 'none',
       color: 'white',
-      fontFamily: 'monospace',
-      fontSize: '16px'
+      fontFamily: '"M PLUS Rounded 1c", "Zen Kurenaido", sans-serif',
+      fontSize: '16px',
+      fontWeight: '500'
     }}>
       {/* Top UI Panel */}
       <div style={{
@@ -33,21 +34,23 @@ const GameUI: React.FC = () => {
           margin: '0 0 10px 0', 
           color: '#90EE90',
           fontSize: '18px',
-          textAlign: 'center'
+          textAlign: 'center',
+          fontFamily: '"M PLUS Rounded 1c", "Zen Kurenaido", sans-serif',
+          fontWeight: '700'
         }}>
-          🌱 Soybean Farm
+          🌱 だいず農場
         </h2>
         
         <div style={{ marginBottom: '8px' }}>
-          <strong>Soybeans:</strong> {gameState.inventory.soybeans}
+          <strong>だいず:</strong> {gameState.inventory.soybeans}
         </div>
         
         <div style={{ marginBottom: '8px' }}>
-          <strong>Seeds:</strong> {gameState.inventory.seeds}
+          <strong>たね:</strong> {gameState.inventory.seeds}
         </div>
         
         <div>
-          <strong>Money:</strong> ${gameState.inventory.money}
+          <strong>おかね:</strong> ¥{gameState.inventory.money}
         </div>
       </div>
 
@@ -64,12 +67,12 @@ const GameUI: React.FC = () => {
         fontSize: '14px'
       }}>
         <div style={{ marginBottom: '8px', color: '#90EE90' }}>
-          <strong>Controls:</strong>
+          <strong>そうさ:</strong>
         </div>
-        <div>Arrow Keys: Move</div>
-        <div>Click Soil: Plant Seeds</div>
-        <div>Click Mature Crops: Harvest</div>
-        <div>Click Weeds: Remove</div>
+        <div>やじるしキー: いどう</div>
+        <div>つちをクリック: たねをうえる</div>
+        <div>そだったさくもつをクリック: しゅうかく</div>
+        <div>ざっそうをクリック: とりのぞく</div>
       </div>
 
       {/* Game Stats */}
@@ -85,11 +88,11 @@ const GameUI: React.FC = () => {
         fontSize: '14px'
       }}>
         <div style={{ marginBottom: '8px', color: '#90EE90' }}>
-          <strong>Farm Stats:</strong>
+          <strong>のうじょうのきろく:</strong>
         </div>
-        <div>Total Harvested: {gameState.stats.totalHarvested}</div>
-        <div>Weeds Removed: {gameState.stats.weedsRemoved}</div>
-        <div>Seeds Planted: {gameState.stats.seedsPlanted}</div>
+        <div>しゅうかくごうけい: {gameState.stats.totalHarvested}</div>
+        <div>ざっそうをとった: {gameState.stats.weedsRemoved}</div>
+        <div>たねをうえた: {gameState.stats.seedsPlanted}</div>
       </div>
 
       {/* Action Feedback */}
