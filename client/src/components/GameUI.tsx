@@ -38,19 +38,23 @@ const GameUI: React.FC = () => {
           fontFamily: '"M PLUS Rounded 1c", "Zen Kurenaido", sans-serif',
           fontWeight: '700'
         }}>
-          🌱 だいず農場
+          🌱 だいず2.0ファーム
         </h2>
         
         <div style={{ marginBottom: '8px' }}>
-          <strong>だいず:</strong> {gameState.inventory.soybeans}
+          <strong>えりあ：</strong>ふくしまけん
         </div>
         
         <div style={{ marginBottom: '8px' }}>
-          <strong>たね:</strong> {gameState.inventory.seeds}
+          <strong>だいず：</strong>{gameState.inventory.soybeans}
+        </div>
+        
+        <div style={{ marginBottom: '8px' }}>
+          <strong>たね　：</strong>{gameState.inventory.seeds}
         </div>
         
         <div>
-          <strong>おかね:</strong> ¥{gameState.inventory.money}
+          <strong>おかね：</strong>¥{gameState.inventory.money}
         </div>
       </div>
 
