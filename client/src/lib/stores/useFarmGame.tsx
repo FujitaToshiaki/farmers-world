@@ -329,7 +329,7 @@ export const useFarmGame = create<FarmGameState>()(
                 ...state.gameState.stats,
                 weedsRemoved: state.gameState.stats.weedsRemoved + 1
               },
-              lastAction: '🌿 Weed removed!'
+              lastAction: '🌿 ざっそうをとりました！'
             }
           };
         }
