@@ -69,10 +69,10 @@ const GameUI: React.FC = () => {
         <div style={{ marginBottom: '8px', color: '#90EE90' }}>
           <strong>そうさ:</strong>
         </div>
-        <div>やじるしキー: いどう</div>
-        <div>つちをクリック: たねをうえる</div>
-        <div>そだったさくもつをクリック: しゅうかく</div>
-        <div>ざっそうをクリック: とりのぞく</div>
+        <div>いどう　　：やじるしキー</div>
+        <div>はしゅ　　：つちをクリック</div>
+        <div>しゅうかく：さくもつをクリック</div>
+        <div>じょそう　：ざっそうをクリック</div>
       </div>
 
       {/* Game Stats */}
