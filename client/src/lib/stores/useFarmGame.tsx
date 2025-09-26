@@ -245,7 +245,10 @@ export const useFarmGame = create<FarmGameState>()(
         newMap.tiles = newMap.tiles.map(row => [...row]);
         
         const tile = newMap.tiles[y][x];
+        console.log(`Attempting to plant seed at (${x}, ${y}), tile type: ${tile.type}, has crop: ${!!tile.crop}`);
+        
         if (tile.type === 'soil' && !tile.crop) {
+          console.log('Successfully planting seed!');
           tile.crop = {
             type: 'soybean',
             stage: 'seed',
@@ -264,7 +267,7 @@ export const useFarmGame = create<FarmGameState>()(
                 ...state.gameState.stats,
                 seedsPlanted: state.gameState.stats.seedsPlanted + 1
               },
-              lastAction: '🌱 Seed planted!'
+              lastAction: '🌱 たねをうえました！'
             }
           };
         }
@@ -298,7 +301,7 @@ export const useFarmGame = create<FarmGameState>()(
                 ...state.gameState.stats,
                 totalHarvested: state.gameState.stats.totalHarvested + harvestAmount
               },
-              lastAction: `🌾 Harvested ${harvestAmount} soybeans!`
+              lastAction: `🌾 だいず${harvestAmount}こしゅうかく！`
             }
           };
         }
@@ -359,11 +362,14 @@ export const useFarmGame = create<FarmGameState>()(
             // Grow crops (now takes 4 months to mature)
             if (tile.crop) {
               tile.crop.growthTime++;
+              console.log(`Crop at (${x}, ${y}) growing: stage=${tile.crop.stage}, growthTime=${tile.crop.growthTime}`);
               
               // 4 months = 240 cycles (5 seconds per month * 12 cycles per month * 4 months)
               if (tile.crop.stage === 'seed' && tile.crop.growthTime >= 120) {
+                console.log(`Crop at (${x}, ${y}) growing from seed to sprout!`);
                 tile.crop.stage = 'sprout';
               } else if (tile.crop.stage === 'sprout' && tile.crop.growthTime >= 240) {
+                console.log(`Crop at (${x}, ${y}) growing from sprout to mature!`);
                 tile.crop.stage = 'mature';
               }
             }
