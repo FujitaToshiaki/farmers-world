@@ -311,58 +311,107 @@ const GameCanvas: React.FC = () => {
 
   // Draw quarter-view isometric house built from blocks (3x3 tiles)
   const drawQuarterViewHut = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
+    const hutHeight = 1.5;
+    const { screenX, screenY } = gridToScreen(gridX, gridY, hutHeight);
+    
     // House shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
     ctx.beginPath();
-    const { screenX: shadowX, screenY: shadowY } = gridToScreen(gridX, gridY, 0);
-    ctx.ellipse(shadowX, shadowY + 10, 35, 20, 0, 0, 2 * Math.PI);
+    ctx.ellipse(screenX, screenY + 15, 40, 20, 0, 0, 2 * Math.PI);
     ctx.fill();
     
-    // Build house with individual blocks (3x3 structure)
+    // House dimensions for 3x3 structure
+    const houseWidth = 48;
+    const houseDepth = 36;
+    const wallHeight = 20;
+    const roofHeight = 16;
     
-    // Foundation level (height 0.5)
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'wall', 0.5);
-      }
-    }
+    // Foundation/floor
+    ctx.fillStyle = '#8B7355';
+    ctx.fillRect(screenX - houseWidth/2, screenY - houseDepth/2, houseWidth, houseDepth);
     
-    // Wall level (height 1.5)
-    // Back wall
-    drawBuildingBlock(ctx, gridX - 1, gridY - 1, 'wall', 1.5);
-    drawBuildingBlock(ctx, gridX, gridY - 1, 'wall', 1.5);
-    drawBuildingBlock(ctx, gridX + 1, gridY - 1, 'wall', 1.5);
+    // Main walls - front face
+    ctx.fillStyle = '#D2B48C';
+    ctx.fillRect(screenX - houseWidth/2, screenY - houseDepth/2, houseWidth, wallHeight);
     
-    // Side walls
-    drawBuildingBlock(ctx, gridX - 1, gridY, 'wall', 1.5);
-    drawBuildingBlock(ctx, gridX + 1, gridY, 'wall', 1.5);
-    drawBuildingBlock(ctx, gridX - 1, gridY + 1, 'wall', 1.5);
-    drawBuildingBlock(ctx, gridX + 1, gridY + 1, 'wall', 1.5);
+    // Wall highlights
+    ctx.fillStyle = '#F5DEB3';
+    ctx.fillRect(screenX - houseWidth/2, screenY - houseDepth/2, houseWidth - 2, 3);
+    ctx.fillRect(screenX - houseWidth/2, screenY - houseDepth/2, 3, wallHeight - 2);
     
-    // Front wall with door and window
-    drawBuildingBlock(ctx, gridX, gridY + 1, 'door', 1.5);
+    // Side wall (right perspective)
+    ctx.fillStyle = '#C8A575';
+    ctx.fillRect(screenX + houseWidth/2 - 3, screenY - houseDepth/2, 3, wallHeight);
+    ctx.fillRect(screenX - houseWidth/2 + 3, screenY + houseDepth/2 - 3, houseWidth - 3, 3);
     
-    // Windows on side walls
-    drawBuildingBlock(ctx, gridX - 1, gridY, 'window', 1.5);
-    drawBuildingBlock(ctx, gridX + 1, gridY, 'window', 1.5);
+    // Roof - front slope
+    ctx.fillStyle = '#8B4513';
+    ctx.beginPath();
+    ctx.moveTo(screenX - houseWidth/2, screenY - houseDepth/2);
+    ctx.lineTo(screenX, screenY - houseDepth/2 - roofHeight);
+    ctx.lineTo(screenX + houseWidth/2, screenY - houseDepth/2);
+    ctx.lineTo(screenX - houseWidth/2, screenY - houseDepth/2);
+    ctx.fill();
     
-    // Roof level (height 2.5)
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'roof', 2.5);
-      }
-    }
+    // Roof - right slope
+    ctx.fillStyle = '#654321';
+    ctx.beginPath();
+    ctx.moveTo(screenX + houseWidth/2, screenY - houseDepth/2);
+    ctx.lineTo(screenX, screenY - houseDepth/2 - roofHeight);
+    ctx.lineTo(screenX, screenY + houseDepth/2 - roofHeight);
+    ctx.lineTo(screenX + houseWidth/2, screenY + houseDepth/2);
+    ctx.fill();
     
-    // Chimney (height 3.5)
-    drawBuildingBlock(ctx, gridX + 1, gridY - 1, 'chimney', 3.5);
+    // Roof ridge
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(screenX - 2, screenY - houseDepth/2 - roofHeight, 4, houseDepth);
     
-    // Smoke from chimney
-    ctx.fillStyle = 'rgba(200, 200, 200, 0.6)';
-    const { screenX: chimneyX, screenY: chimneyY } = gridToScreen(gridX + 1, gridY - 1, 4);
-    ctx.fillRect(chimneyX - 1, chimneyY - 8, 2, 4);
-    ctx.fillRect(chimneyX + 1, chimneyY - 12, 2, 4);
-    ctx.fillRect(chimneyX + 3, chimneyY - 10, 1, 2);
-  }, [gridToScreen, drawBuildingBlock]);
+    // Large door
+    ctx.fillStyle = '#654321';
+    ctx.fillRect(screenX - 6, screenY - houseDepth/2 + wallHeight - 14, 12, 14);
+    
+    // Door frame
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(screenX - 7, screenY - houseDepth/2 + wallHeight - 15, 14, 2);
+    ctx.fillRect(screenX - 7, screenY - houseDepth/2 + wallHeight - 15, 2, 15);
+    ctx.fillRect(screenX + 5, screenY - houseDepth/2 + wallHeight - 15, 2, 15);
+    
+    // Door handle
+    ctx.fillStyle = '#FFD700';
+    ctx.fillRect(screenX + 3, screenY - houseDepth/2 + wallHeight - 7, 2, 2);
+    
+    // Windows
+    ctx.fillStyle = '#87CEEB';
+    ctx.fillRect(screenX - 18, screenY - houseDepth/2 + 6, 8, 6);
+    ctx.fillRect(screenX + 10, screenY - houseDepth/2 + 6, 8, 6);
+    
+    // Window frames
+    ctx.fillStyle = '#8B4513';
+    // Left window
+    ctx.fillRect(screenX - 19, screenY - houseDepth/2 + 5, 10, 1);
+    ctx.fillRect(screenX - 19, screenY - houseDepth/2 + 5, 1, 8);
+    ctx.fillRect(screenX - 11, screenY - houseDepth/2 + 5, 1, 8);
+    ctx.fillRect(screenX - 19, screenY - houseDepth/2 + 12, 10, 1);
+    // Right window
+    ctx.fillRect(screenX + 9, screenY - houseDepth/2 + 5, 10, 1);
+    ctx.fillRect(screenX + 9, screenY - houseDepth/2 + 5, 1, 8);
+    ctx.fillRect(screenX + 17, screenY - houseDepth/2 + 5, 1, 8);
+    ctx.fillRect(screenX + 9, screenY - houseDepth/2 + 12, 10, 1);
+    
+    // Chimney
+    ctx.fillStyle = '#696969';
+    ctx.fillRect(screenX + 12, screenY - houseDepth/2 - roofHeight + 4, 6, 12);
+    
+    // Chimney top
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(screenX + 10, screenY - houseDepth/2 - roofHeight + 2, 10, 3);
+    
+    // Smoke
+    ctx.fillStyle = 'rgba(200, 200, 200, 0.7)';
+    ctx.fillRect(screenX + 13, screenY - houseDepth/2 - roofHeight - 3, 2, 4);
+    ctx.fillRect(screenX + 15, screenY - houseDepth/2 - roofHeight - 6, 2, 4);
+    ctx.fillRect(screenX + 17, screenY - houseDepth/2 - roofHeight - 5, 2, 3);
+  }, [gridToScreen]);
 
   // Draw quarter-view isometric tree with realistic, full canopy style
   const drawQuarterViewTree = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
