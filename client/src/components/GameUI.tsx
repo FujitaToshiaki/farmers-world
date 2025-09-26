@@ -57,35 +57,105 @@ const GameUI: React.FC = () => {
           <strong>おかね：</strong>¥{gameState.inventory.money}
         </div>
         
-        {/* Calendar Display */}
+        {/* Drum-style Calendar Display */}
         <div style={{ 
           marginTop: '15px', 
-          padding: '8px',
-          backgroundColor: 'rgba(30, 50, 30, 0.9)',
-          borderRadius: '6px',
-          border: '1px solid #90EE90'
+          padding: '10px',
+          backgroundColor: 'rgba(20, 20, 20, 0.95)',
+          borderRadius: '8px',
+          border: '2px solid #4CAF50',
+          boxShadow: '0 4px 8px rgba(0,0,0,0.3)'
         }}>
           <div style={{ 
             color: '#90EE90', 
-            fontSize: '12px', 
-            marginBottom: '4px',
-            textAlign: 'center'
+            fontSize: '14px', 
+            marginBottom: '8px',
+            textAlign: 'center',
+            fontFamily: '"M PLUS Rounded 1c", sans-serif',
+            fontWeight: '500'
           }}>
             きせつ
           </div>
+          
+          {/* Drum Counter Container */}
           <div style={{
-            fontSize: '24px',
-            fontWeight: '700',
-            textAlign: 'center',
-            color: '#FFD700',
-            fontFamily: '"M PLUS Rounded 1c", "Zen Kurenaido", sans-serif',
-            textShadow: '1px 1px 2px rgba(0,0,0,0.8)',
-            background: 'linear-gradient(180deg, #FFD700 0%, #FFA500 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text'
+            position: 'relative',
+            height: '50px',
+            backgroundColor: '#1a1a1a',
+            borderRadius: '6px',
+            border: '1px solid #333',
+            overflow: 'hidden',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 50%, #2a2a2a 100%)'
           }}>
-            {gameState.calendar.monthName}
+            {/* Previous Month (dimmed) */}
+            <div style={{
+              position: 'absolute',
+              top: '-20px',
+              fontSize: '16px',
+              color: '#555',
+              fontFamily: '"M PLUS Rounded 1c", sans-serif',
+              fontWeight: '700'
+            }}>
+              {gameState.calendar.month === 1 ? '12月' : `${gameState.calendar.month - 1}月`}
+            </div>
+            
+            {/* Current Month (highlighted) */}
+            <div style={{
+              fontSize: '32px',
+              fontWeight: '700',
+              textAlign: 'center',
+              color: '#00FF00',
+              fontFamily: '"M PLUS Rounded 1c", sans-serif',
+              textShadow: '0 0 10px #00FF00, 2px 2px 4px rgba(0,0,0,0.8)',
+              animation: 'pulse 2s infinite ease-in-out'
+            }}>
+              {gameState.calendar.monthName}
+            </div>
+            
+            {/* Next Month (dimmed) */}
+            <div style={{
+              position: 'absolute',
+              bottom: '-20px',
+              fontSize: '16px',
+              color: '#555',
+              fontFamily: '"M PLUS Rounded 1c", sans-serif',
+              fontWeight: '700'
+            }}>
+              {gameState.calendar.month === 12 ? '1月' : `${gameState.calendar.month + 1}月`}
+            </div>
+            
+            {/* LED-style dots */}
+            <div style={{
+              position: 'absolute',
+              right: '8px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '2px'
+            }}>
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} style={{
+                  width: '4px',
+                  height: '4px',
+                  borderRadius: '50%',
+                  backgroundColor: i <= (gameState.calendar.month % 4) + 1 ? '#00FF00' : '#333',
+                  boxShadow: i <= (gameState.calendar.month % 4) + 1 ? '0 0 4px #00FF00' : 'none'
+                }} />
+              ))}
+            </div>
+          </div>
+          
+          {/* Progress indicator */}
+          <div style={{
+            marginTop: '6px',
+            fontSize: '10px',
+            color: '#888',
+            textAlign: 'center',
+            fontFamily: '"M PLUS Rounded 1c", sans-serif'
+          }}>
+            5びょうで1かげつすすむ
           </div>
         </div>
       </div>
@@ -158,6 +228,21 @@ const GameUI: React.FC = () => {
             0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
             50% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
             100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+          }
+          
+          @keyframes pulse {
+            0% { 
+              text-shadow: 0 0 5px #00FF00, 2px 2px 4px rgba(0,0,0,0.8);
+              transform: scale(1);
+            }
+            50% { 
+              text-shadow: 0 0 20px #00FF00, 0 0 30px #00FF00, 2px 2px 4px rgba(0,0,0,0.8);
+              transform: scale(1.05);
+            }
+            100% { 
+              text-shadow: 0 0 5px #00FF00, 2px 2px 4px rgba(0,0,0,0.8);
+              transform: scale(1);
+            }
           }
         `}
       </style>
