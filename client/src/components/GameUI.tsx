@@ -56,6 +56,38 @@ const GameUI: React.FC = () => {
         <div>
           <strong>おかね：</strong>¥{gameState.inventory.money}
         </div>
+        
+        {/* Calendar Display */}
+        <div style={{ 
+          marginTop: '15px', 
+          padding: '8px',
+          backgroundColor: 'rgba(30, 50, 30, 0.9)',
+          borderRadius: '6px',
+          border: '1px solid #90EE90'
+        }}>
+          <div style={{ 
+            color: '#90EE90', 
+            fontSize: '12px', 
+            marginBottom: '4px',
+            textAlign: 'center'
+          }}>
+            きせつ
+          </div>
+          <div style={{
+            fontSize: '24px',
+            fontWeight: '700',
+            textAlign: 'center',
+            color: '#FFD700',
+            fontFamily: '"M PLUS Rounded 1c", "Zen Kurenaido", sans-serif',
+            textShadow: '1px 1px 2px rgba(0,0,0,0.8)',
+            background: 'linear-gradient(180deg, #FFD700 0%, #FFA500 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            backgroundClip: 'text'
+          }}>
+            {gameState.calendar.monthName}
+          </div>
+        </div>
       </div>
 
       {/* Controls Panel */}

@@ -47,6 +47,12 @@ export interface GameStats {
   seedsPlanted: number;
 }
 
+export interface GameCalendar {
+  month: number; // 1-12 (1=Jan, 2=Feb, etc.)
+  monthName: string;
+  lastUpdate: number; // Timestamp for tracking month progression
+}
+
 export interface GameState {
   player: Player;
   map: GameMap;
@@ -54,4 +60,5 @@ export interface GameState {
   stats: GameStats;
   lastAction: string | null;
   gameTime: number;
+  calendar: GameCalendar;
 }

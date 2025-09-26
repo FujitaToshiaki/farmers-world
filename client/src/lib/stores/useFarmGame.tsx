@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
-import { GameState, Player, MapTile, Direction } from '../../types/game';
+import { GameState, Player, MapTile, Direction, GameCalendar } from '../../types/game';
 import { createInitialMap, TILE_SIZE } from '../gameEngine';
 
 interface FarmGameState {
@@ -20,6 +20,7 @@ interface FarmGameState {
   removeWeed: (x: number, y: number) => void;
   setLastAction: (action: string) => void;
   updateCropsAndWeeds: () => void;
+  updateCalendar: () => void;
 }
 
 export const useFarmGame = create<FarmGameState>()(
@@ -39,6 +40,12 @@ export const useFarmGame = create<FarmGameState>()(
         animationTimer: 0
       };
 
+      const initialCalendar: GameCalendar = {
+        month: 4, // Start in April
+        monthName: '4月',
+        lastUpdate: Date.now()
+      };
+
       const initialGameState: GameState = {
         player: initialPlayer,
         map: createInitialMap(),
@@ -53,7 +60,8 @@ export const useFarmGame = create<FarmGameState>()(
           seedsPlanted: 0
         },
         lastAction: null,
-        gameTime: 0
+        gameTime: 0,
+        calendar: initialCalendar
       };
 
       set({ 
@@ -109,8 +117,9 @@ export const useFarmGame = create<FarmGameState>()(
         } : null
       }));
 
-      // Grow crops and spawn weeds occasionally
+      // Update calendar and grow crops and spawn weeds occasionally
       if (gameState.gameTime % 50 === 0) { // Every 5 seconds
+        get().updateCalendar();
         get().updateCropsAndWeeds();
       }
 
@@ -342,13 +351,14 @@ export const useFarmGame = create<FarmGameState>()(
           for (let x = 0; x < newMap.width; x++) {
             const tile = newMap.tiles[y][x];
 
-            // Grow crops
+            // Grow crops (now takes 4 months to mature)
             if (tile.crop) {
               tile.crop.growthTime++;
               
-              if (tile.crop.stage === 'seed' && tile.crop.growthTime >= 10) {
+              // 4 months = 240 cycles (5 seconds per month * 12 cycles per month * 4 months)
+              if (tile.crop.stage === 'seed' && tile.crop.growthTime >= 120) {
                 tile.crop.stage = 'sprout';
-              } else if (tile.crop.stage === 'sprout' && tile.crop.growthTime >= 20) {
+              } else if (tile.crop.stage === 'sprout' && tile.crop.growthTime >= 240) {
                 tile.crop.stage = 'mature';
               }
             }
@@ -366,6 +376,35 @@ export const useFarmGame = create<FarmGameState>()(
             map: newMap
           }
         };
+      });
+    },
+
+    updateCalendar: () => {
+      set((state) => {
+        if (!state.gameState) return {};
+
+        const now = Date.now();
+        const timeSinceLastUpdate = now - state.gameState.calendar.lastUpdate;
+        
+        // Advance 1 month every 5 seconds (5000ms)
+        if (timeSinceLastUpdate >= 5000) {
+          const newMonth = (state.gameState.calendar.month % 12) + 1;
+          const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', 
+                             '7月', '8月', '9月', '10月', '11月', '12月'];
+          
+          return {
+            gameState: {
+              ...state.gameState,
+              calendar: {
+                month: newMonth,
+                monthName: monthNames[newMonth - 1],
+                lastUpdate: now
+              }
+            }
+          };
+        }
+        
+        return {};
       });
     }
   }))
