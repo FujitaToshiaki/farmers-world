@@ -208,10 +208,9 @@ export function createInitialMap(): GameMap {
     }
   }
 
-  // Add small hut next to the main farmland
+  // Add one large hut next to the main farmland (3x3 area)
   const buildings = [
-    { x: 6, y: 5, type: 'hut' },  // Next to main farming area
-    { x: 1, y: 8, type: 'hut' }   // Next to left farming area
+    { x: 5, y: 2, type: 'hut' }   // Large hut near main farming area
   ];
 
   return {
