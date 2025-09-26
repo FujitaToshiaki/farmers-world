@@ -76,35 +76,47 @@ const GameCanvas: React.FC = () => {
     const { screenX, screenY } = gridToScreen(x, y, tileHeight);
     const tileType = tile.type;
 
-    // Define warm EarthBound-inspired color palettes with 3D shading
+    // Enhanced EarthBound-inspired color palettes with rich 3D shading
     const palettes = {
       grass: {
-        top: '#5f8b57',
-        left: '#4a7549',
-        right: '#3f6a3e',
-        highlight: '#8fbf6a',
-        shadow: '#2f4a2e'
+        top: '#6B8E5A',        // Vibrant grass green
+        left: '#5A7549',       // Darker left side
+        right: '#486038',      // Deepest shadow
+        highlight: '#A4D682',  // Bright grass highlights
+        midtone: '#7EA05E',    // Medium grass tone
+        shadow: '#2F4A2E',     // Deep grass shadows
+        flower: '#FFB3D9',     // Pink flower details
+        flowerCenter: '#FFE066' // Yellow flower centers
       },
       soil: {
-        top: '#7a4a2a',
-        left: '#653e24',
-        right: '#4f2f1a',
-        highlight: '#a0643a',
-        shadow: '#3a251a'
+        top: '#8B5A3C',        // Rich brown soil
+        left: '#744A30',       // Darker side
+        right: '#4A2F1E',      // Deep shadow
+        highlight: '#B07040',  // Soil highlights  
+        midtone: '#7A4A2A',    // Mid-tone soil
+        shadow: '#3A251A',     // Deep soil shadows
+        stone: '#A67C5A',      // Small stones
+        texture: '#654220'     // Soil texture lines
       },
       water: {
-        top: '#4682b4',
-        left: '#3b6f96',
-        right: '#2c5a8a',
-        highlight: '#6ba3d6',
-        shadow: '#1e3f5c'
+        top: '#5B9BD5',        // Clear blue water
+        left: '#4682B4',       // Side reflection
+        right: '#2F5F8F',      // Deep water
+        highlight: '#87CEEB',  // Water highlights
+        midtone: '#4682B4',    // Mid-tone water
+        shadow: '#1E3F5C',     // Deep water shadows
+        ripple: '#B0E0E6',     // Ripple highlights
+        reflection: '#2C5F87'  // Mirror reflections
       },
       path: {
-        top: '#c89a6a',
-        left: '#b58554',
-        right: '#8a6846',
-        highlight: '#e3bf86',
-        shadow: '#6a4e36'
+        top: '#D2B48C',        // Sandy path color
+        left: '#C8A575',       // Shaded side
+        right: '#B8956B',      // Deeper shadow
+        highlight: '#F5DEB3',  // Path highlights
+        midtone: '#D2B48C',    // Mid-tone path
+        shadow: '#8B7355',     // Deep path shadows
+        stone: '#E5D4B1',      // Path stones
+        dirt: '#A0825A'        // Dirt patches
       }
     };
 
@@ -157,34 +169,162 @@ const GameCanvas: React.FC = () => {
       ctx.fill();
     }
 
-    // Add tile-specific textures on top surface
-    ctx.fillStyle = palette.highlight;
+    // Add rich EarthBound-style tile textures on top surface
     switch (tileType) {
       case 'grass':
-        // Grass texture on diamond surface
-        for (let i = 0; i < 4; i++) {
-          const offsetX = (i % 2 - 0.5) * 8;
-          const offsetY = (Math.floor(i / 2) - 0.5) * 6;
-          ctx.fillRect(screenX + offsetX - 1, screenY + tileH/2 + offsetY, 2, 2);
+        const grassPalette = palettes.grass;
+        // Dense grass pattern with varied heights
+        ctx.fillStyle = grassPalette.highlight;
+        for (let i = 0; i < 8; i++) {
+          const angle = (i / 8) * Math.PI * 2;
+          const distance = 6 + Math.sin(i) * 3;
+          const grassX = screenX + Math.cos(angle) * distance;
+          const grassY = screenY + tileH/2 + Math.sin(angle) * distance * 0.5;
+          ctx.fillRect(grassX - 1, grassY, 2, 3);
+        }
+        
+        // Grass midtones for depth
+        ctx.fillStyle = grassPalette.midtone;
+        for (let i = 0; i < 6; i++) {
+          const offsetX = (i % 3 - 1) * 8 + (Math.sin(i) * 3);
+          const offsetY = (Math.floor(i / 3) - 0.5) * 6 + (Math.cos(i) * 2);
+          ctx.fillRect(screenX + offsetX - 0.5, screenY + tileH/2 + offsetY, 1, 2);
+        }
+        
+        // Small flowers and details
+        if ((x + y) % 7 === 0) {
+          ctx.fillStyle = grassPalette.flower;
+          ctx.fillRect(screenX - 2, screenY + tileH/2 - 1, 2, 2);
+          ctx.fillStyle = grassPalette.flowerCenter;
+          ctx.fillRect(screenX - 1, screenY + tileH/2, 1, 1);
+        }
+        
+        // Tiny stone details
+        if ((x + y) % 11 === 0) {
+          ctx.fillStyle = grassPalette.shadow;
+          ctx.fillRect(screenX + 4, screenY + tileH/2 + 3, 1, 1);
         }
         break;
+        
       case 'soil':
-        // Soil furrows
-        ctx.fillRect(screenX - 8, screenY + tileH/2 - 2, 16, 1);
-        ctx.fillRect(screenX - 6, screenY + tileH/2 + 2, 12, 1);
+        const soilPalette = palettes.soil;
+        // Rich farming soil with furrows and texture
+        ctx.fillStyle = soilPalette.texture;
+        // Horizontal furrows
+        for (let i = 0; i < 3; i++) {
+          const furrowY = screenY + tileH/2 - 4 + i * 4;
+          ctx.fillRect(screenX - 10, furrowY, 20, 1);
+          ctx.fillRect(screenX - 8, furrowY + 1, 16, 1);
+        }
+        
+        // Vertical texture lines
+        for (let i = 0; i < 4; i++) {
+          const lineX = screenX - 8 + i * 4;
+          ctx.fillRect(lineX, screenY + tileH/2 - 3, 1, 6);
+        }
+        
+        // Soil clumps and highlights
+        ctx.fillStyle = soilPalette.highlight;
+        for (let i = 0; i < 6; i++) {
+          const clumpX = screenX - 6 + (i % 3) * 6;
+          const clumpY = screenY + tileH/2 - 2 + Math.floor(i / 3) * 4;
+          ctx.fillRect(clumpX, clumpY, 2, 2);
+        }
+        
+        // Small stones in soil
+        ctx.fillStyle = soilPalette.stone;
+        if ((x + y) % 5 === 0) {
+          ctx.fillRect(screenX - 3, screenY + tileH/2 + 1, 1, 1);
+          ctx.fillRect(screenX + 5, screenY + tileH/2 - 2, 1, 1);
+        }
+        
+        // Deep shadows for realistic depth
+        ctx.fillStyle = soilPalette.shadow;
+        for (let i = 0; i < 3; i++) {
+          const shadowY = screenY + tileH/2 - 3 + i * 4;
+          ctx.fillRect(screenX - 10, shadowY + 1, 1, 1);
+          ctx.fillRect(screenX + 9, shadowY + 1, 1, 1);
+        }
         break;
+        
       case 'water':
-        // Water reflection
+        const waterPalette = palettes.water;
+        // Beautiful water with ripples and reflections
+        ctx.fillStyle = waterPalette.ripple;
+        ctx.globalAlpha = 0.7;
+        
+        // Concentric ripple patterns
+        for (let ring = 0; ring < 3; ring++) {
+          const radius = 4 + ring * 3;
+          for (let i = 0; i < 8; i++) {
+            const angle = (i / 8) * Math.PI * 2 + ring * 0.5;
+            const rippleX = screenX + Math.cos(angle) * radius;
+            const rippleY = screenY + tileH/2 + Math.sin(angle) * radius * 0.3;
+            ctx.fillRect(rippleX, rippleY, 1, 1);
+          }
+        }
+        
+        // Surface highlights
+        ctx.fillStyle = waterPalette.highlight;
+        ctx.globalAlpha = 0.8;
+        ctx.fillRect(screenX - 6, screenY + tileH/2 - 2, 12, 1);
+        ctx.fillRect(screenX - 4, screenY + tileH/2 + 1, 8, 1);
+        
+        // Deep water patterns
+        ctx.fillStyle = waterPalette.reflection;
         ctx.globalAlpha = 0.6;
-        ctx.fillRect(screenX - 4, screenY + tileH/2 - 1, 8, 2);
+        for (let i = 0; i < 4; i++) {
+          const waveX = screenX - 8 + i * 4;
+          const waveY = screenY + tileH/2 + Math.sin(i) * 2;
+          ctx.fillRect(waveX, waveY, 2, 1);
+        }
+        
         ctx.globalAlpha = 1.0;
         break;
+        
       case 'path':
-        // Path stones
-        for (let i = 0; i < 3; i++) {
-          const offsetX = (i - 1) * 6;
-          ctx.fillRect(screenX + offsetX - 1, screenY + tileH/2, 2, 1);
+        const pathPalette = palettes.path;
+        // Detailed cobblestone path
+        ctx.fillStyle = pathPalette.stone;
+        
+        // Large path stones
+        const stonePositions = [
+          [-6, -2], [0, -3], [6, -1],
+          [-4, 2], [2, 1], [8, 3],
+          [-8, 0], [4, -1], [-2, 3]
+        ];
+        
+        for (let i = 0; i < stonePositions.length; i++) {
+          const [offsetX, offsetY] = stonePositions[i];
+          const stoneX = screenX + offsetX;
+          const stoneY = screenY + tileH/2 + offsetY;
+          
+          // Stone body
+          ctx.fillRect(stoneX, stoneY, 3, 2);
+          
+          // Stone highlights
+          ctx.fillStyle = pathPalette.highlight;
+          ctx.fillRect(stoneX, stoneY, 2, 1);
+          
+          // Stone shadows
+          ctx.fillStyle = pathPalette.shadow;
+          ctx.fillRect(stoneX + 2, stoneY + 1, 1, 1);
+          
+          ctx.fillStyle = pathPalette.stone;
         }
+        
+        // Dirt between stones
+        ctx.fillStyle = pathPalette.dirt;
+        for (let i = 0; i < 5; i++) {
+          const dirtX = screenX - 7 + i * 3.5;
+          const dirtY = screenY + tileH/2 + (i % 2) * 2;
+          ctx.fillRect(dirtX, dirtY, 2, 1);
+        }
+        
+        // Path edge details
+        ctx.fillStyle = pathPalette.midtone;
+        ctx.fillRect(screenX - 10, screenY + tileH/2 - 4, 20, 1);
+        ctx.fillRect(screenX - 10, screenY + tileH/2 + 4, 20, 1);
         break;
     }
   }, [gridToScreen]);
