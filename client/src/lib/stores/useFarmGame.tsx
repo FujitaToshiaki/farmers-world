@@ -1,0 +1,348 @@
+import { create } from 'zustand';
+import { subscribeWithSelector } from 'zustand/middleware';
+import { GameState, Player, MapTile, Direction } from '../../types/game';
+import { createInitialMap, TILE_SIZE } from '../gameEngine';
+
+interface FarmGameState {
+  gameState: GameState | null;
+  isInitialized: boolean;
+  pressedKeys: Set<string>;
+  
+  // Actions
+  initializeGame: () => void;
+  updateGame: () => void;
+  handleKeyDown: (key: string) => void;
+  handleKeyUp: (key: string) => void;
+  handleCanvasClick: (tileX: number, tileY: number) => void;
+  movePlayer: (direction: Direction) => void;
+  plantSeed: (x: number, y: number) => void;
+  harvestCrop: (x: number, y: number) => void;
+  removeWeed: (x: number, y: number) => void;
+  setLastAction: (action: string) => void;
+}
+
+export const useFarmGame = create<FarmGameState>()(
+  subscribeWithSelector((set, get) => ({
+    gameState: null,
+    isInitialized: false,
+    pressedKeys: new Set<string>(),
+
+    initializeGame: () => {
+      console.log('Initializing farm game...');
+      
+      const initialPlayer: Player = {
+        x: 5,
+        y: 5,
+        direction: 'down'
+      };
+
+      const initialGameState: GameState = {
+        player: initialPlayer,
+        map: createInitialMap(),
+        inventory: {
+          soybeans: 0,
+          seeds: 10,
+          money: 100
+        },
+        stats: {
+          totalHarvested: 0,
+          weedsRemoved: 0,
+          seedsPlanted: 0
+        },
+        lastAction: null,
+        gameTime: 0
+      };
+
+      set({ 
+        gameState: initialGameState,
+        isInitialized: true 
+      });
+
+      console.log('Farm game initialized successfully');
+    },
+
+    updateGame: () => {
+      const { gameState, pressedKeys } = get();
+      if (!gameState) return;
+
+      // Handle continuous movement
+      let moved = false;
+      if (pressedKeys.has('ArrowUp') || pressedKeys.has('KeyW')) {
+        get().movePlayer('up');
+        moved = true;
+      } else if (pressedKeys.has('ArrowDown') || pressedKeys.has('KeyS')) {
+        get().movePlayer('down');
+        moved = true;
+      } else if (pressedKeys.has('ArrowLeft') || pressedKeys.has('KeyA')) {
+        get().movePlayer('left');
+        moved = true;
+      } else if (pressedKeys.has('ArrowRight') || pressedKeys.has('KeyD')) {
+        get().movePlayer('right');
+        moved = true;
+      }
+
+      // Update game time
+      set((state) => ({
+        gameState: state.gameState ? {
+          ...state.gameState,
+          gameTime: state.gameState.gameTime + 1
+        } : null
+      }));
+
+      // Grow crops and spawn weeds occasionally
+      if (gameState.gameTime % 50 === 0) { // Every 5 seconds
+        get().updateCropsAndWeeds();
+      }
+
+      // Clear last action after a delay
+      if (gameState.lastAction && gameState.gameTime % 20 === 0) {
+        set((state) => ({
+          gameState: state.gameState ? {
+            ...state.gameState,
+            lastAction: null
+          } : null
+        }));
+      }
+    },
+
+    handleKeyDown: (key: string) => {
+      console.log('Key down:', key);
+      set((state) => {
+        const newPressedKeys = new Set(state.pressedKeys);
+        newPressedKeys.add(key);
+        return { pressedKeys: newPressedKeys };
+      });
+    },
+
+    handleKeyUp: (key: string) => {
+      console.log('Key up:', key);
+      set((state) => {
+        const newPressedKeys = new Set(state.pressedKeys);
+        newPressedKeys.delete(key);
+        return { pressedKeys: newPressedKeys };
+      });
+    },
+
+    handleCanvasClick: (tileX: number, tileY: number) => {
+      const { gameState } = get();
+      if (!gameState) return;
+
+      console.log(`Canvas clicked at tile: ${tileX}, ${tileY}`);
+
+      // Check if tile is within map bounds
+      if (tileX < 0 || tileX >= gameState.map.width || 
+          tileY < 0 || tileY >= gameState.map.height) {
+        return;
+      }
+
+      const tile = gameState.map.tiles[tileY][tileX];
+
+      // Handle different click actions based on tile state
+      if (tile.weed) {
+        get().removeWeed(tileX, tileY);
+      } else if (tile.crop && tile.crop.stage === 'mature') {
+        get().harvestCrop(tileX, tileY);
+      } else if (tile.type === 'soil' && !tile.crop && gameState.inventory.seeds > 0) {
+        get().plantSeed(tileX, tileY);
+      }
+    },
+
+    movePlayer: (direction: Direction) => {
+      set((state) => {
+        if (!state.gameState) return {};
+
+        const player = state.gameState.player;
+        let newX = player.x;
+        let newY = player.y;
+
+        switch (direction) {
+          case 'up':
+            newY = Math.max(0, player.y - 1);
+            break;
+          case 'down':
+            newY = Math.min(state.gameState.map.height - 1, player.y + 1);
+            break;
+          case 'left':
+            newX = Math.max(0, player.x - 1);
+            break;
+          case 'right':
+            newX = Math.min(state.gameState.map.width - 1, player.x + 1);
+            break;
+        }
+
+        // Check if the new position is valid (not water)
+        const targetTile = state.gameState.map.tiles[newY][newX];
+        if (targetTile.type === 'water') {
+          // Can't move into water, just change direction
+          return {
+            gameState: {
+              ...state.gameState,
+              player: {
+                ...player,
+                direction
+              }
+            }
+          };
+        }
+
+        return {
+          gameState: {
+            ...state.gameState,
+            player: {
+              ...player,
+              x: newX,
+              y: newY,
+              direction
+            }
+          }
+        };
+      });
+    },
+
+    plantSeed: (x: number, y: number) => {
+      set((state) => {
+        if (!state.gameState || state.gameState.inventory.seeds <= 0) return {};
+
+        const newMap = { ...state.gameState.map };
+        newMap.tiles = newMap.tiles.map(row => [...row]);
+        
+        const tile = newMap.tiles[y][x];
+        if (tile.type === 'soil' && !tile.crop) {
+          tile.crop = {
+            type: 'soybean',
+            stage: 'seed',
+            growthTime: 0
+          };
+
+          return {
+            gameState: {
+              ...state.gameState,
+              map: newMap,
+              inventory: {
+                ...state.gameState.inventory,
+                seeds: state.gameState.inventory.seeds - 1
+              },
+              stats: {
+                ...state.gameState.stats,
+                seedsPlanted: state.gameState.stats.seedsPlanted + 1
+              },
+              lastAction: '🌱 Seed planted!'
+            }
+          };
+        }
+
+        return {};
+      });
+    },
+
+    harvestCrop: (x: number, y: number) => {
+      set((state) => {
+        if (!state.gameState) return {};
+
+        const newMap = { ...state.gameState.map };
+        newMap.tiles = newMap.tiles.map(row => [...row]);
+        
+        const tile = newMap.tiles[y][x];
+        if (tile.crop && tile.crop.stage === 'mature') {
+          const harvestAmount = Math.floor(Math.random() * 3) + 2; // 2-4 soybeans
+          tile.crop = null;
+
+          return {
+            gameState: {
+              ...state.gameState,
+              map: newMap,
+              inventory: {
+                ...state.gameState.inventory,
+                soybeans: state.gameState.inventory.soybeans + harvestAmount,
+                money: state.gameState.inventory.money + harvestAmount * 5 // $5 per soybean
+              },
+              stats: {
+                ...state.gameState.stats,
+                totalHarvested: state.gameState.stats.totalHarvested + harvestAmount
+              },
+              lastAction: `🌾 Harvested ${harvestAmount} soybeans!`
+            }
+          };
+        }
+
+        return {};
+      });
+    },
+
+    removeWeed: (x: number, y: number) => {
+      set((state) => {
+        if (!state.gameState) return {};
+
+        const newMap = { ...state.gameState.map };
+        newMap.tiles = newMap.tiles.map(row => [...row]);
+        
+        const tile = newMap.tiles[y][x];
+        if (tile.weed) {
+          tile.weed = false;
+
+          return {
+            gameState: {
+              ...state.gameState,
+              map: newMap,
+              stats: {
+                ...state.gameState.stats,
+                weedsRemoved: state.gameState.stats.weedsRemoved + 1
+              },
+              lastAction: '🌿 Weed removed!'
+            }
+          };
+        }
+
+        return {};
+      });
+    },
+
+    setLastAction: (action: string) => {
+      set((state) => ({
+        gameState: state.gameState ? {
+          ...state.gameState,
+          lastAction: action
+        } : null
+      }));
+    },
+
+    updateCropsAndWeeds: () => {
+      set((state) => {
+        if (!state.gameState) return {};
+
+        const newMap = { ...state.gameState.map };
+        newMap.tiles = newMap.tiles.map(row => [...row]);
+
+        // Update crop growth and spawn weeds
+        for (let y = 0; y < newMap.height; y++) {
+          for (let x = 0; x < newMap.width; x++) {
+            const tile = newMap.tiles[y][x];
+
+            // Grow crops
+            if (tile.crop) {
+              tile.crop.growthTime++;
+              
+              if (tile.crop.stage === 'seed' && tile.crop.growthTime >= 10) {
+                tile.crop.stage = 'sprout';
+              } else if (tile.crop.stage === 'sprout' && tile.crop.growthTime >= 20) {
+                tile.crop.stage = 'mature';
+              }
+            }
+
+            // Randomly spawn weeds on grass tiles
+            if (tile.type === 'grass' && !tile.weed && Math.random() < 0.01) {
+              tile.weed = true;
+            }
+          }
+        }
+
+        return {
+          gameState: {
+            ...state.gameState,
+            map: newMap
+          }
+        };
+      });
+    }
+  }))
+);
