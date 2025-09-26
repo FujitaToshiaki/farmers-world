@@ -169,162 +169,111 @@ const GameCanvas: React.FC = () => {
       ctx.fill();
     }
 
-    // Add rich EarthBound-style tile textures on top surface
+    // Add sparse EarthBound-style decorations on uniform tile surfaces
+    // Use tile coordinates as seed for consistent randomness
+    const tileId = x * 1000 + y;
+    const random1 = ((tileId * 9301 + 49297) % 233280) / 233280;
+    const random2 = ((tileId * 9307 + 49303) % 233280) / 233280;
+    const random3 = ((tileId * 9311 + 49309) % 233280) / 233280;
+    
     switch (tileType) {
       case 'grass':
         const grassPalette = palettes.grass;
-        // Dense grass pattern with varied heights
-        ctx.fillStyle = grassPalette.highlight;
-        for (let i = 0; i < 8; i++) {
-          const angle = (i / 8) * Math.PI * 2;
-          const distance = 6 + Math.sin(i) * 3;
-          const grassX = screenX + Math.cos(angle) * distance;
-          const grassY = screenY + tileH/2 + Math.sin(angle) * distance * 0.5;
-          ctx.fillRect(grassX - 1, grassY, 2, 3);
-        }
         
-        // Grass midtones for depth
-        ctx.fillStyle = grassPalette.midtone;
-        for (let i = 0; i < 6; i++) {
-          const offsetX = (i % 3 - 1) * 8 + (Math.sin(i) * 3);
-          const offsetY = (Math.floor(i / 3) - 0.5) * 6 + (Math.cos(i) * 2);
-          ctx.fillRect(screenX + offsetX - 0.5, screenY + tileH/2 + offsetY, 1, 2);
-        }
-        
-        // Small flowers and details
-        if ((x + y) % 7 === 0) {
+        // Sparse tiny flowers (appear on ~15% of grass tiles)
+        if (random1 < 0.15) {
+          // Small flower
           ctx.fillStyle = grassPalette.flower;
-          ctx.fillRect(screenX - 2, screenY + tileH/2 - 1, 2, 2);
+          const flowerX = screenX + (random2 - 0.5) * 8;
+          const flowerY = screenY + tileH/2 + (random3 - 0.5) * 4;
+          ctx.fillRect(flowerX - 1, flowerY - 1, 2, 2);
+          
+          // Flower center
           ctx.fillStyle = grassPalette.flowerCenter;
-          ctx.fillRect(screenX - 1, screenY + tileH/2, 1, 1);
+          ctx.fillRect(flowerX, flowerY, 1, 1);
         }
         
-        // Tiny stone details
-        if ((x + y) % 11 === 0) {
-          ctx.fillStyle = grassPalette.shadow;
-          ctx.fillRect(screenX + 4, screenY + tileH/2 + 3, 1, 1);
+        // Tiny grass tufts (appear on ~20% of tiles)
+        if (random2 < 0.2) {
+          ctx.fillStyle = grassPalette.highlight;
+          const tufuX = screenX + (random1 - 0.5) * 10;
+          const tufuY = screenY + tileH/2 + (random3 - 0.5) * 6;
+          ctx.fillRect(tufuX, tufuY, 1, 2);
+          ctx.fillRect(tufuX + 1, tufuY + 1, 1, 1);
         }
         break;
         
       case 'soil':
         const soilPalette = palettes.soil;
-        // Rich farming soil with furrows and texture
+        
+        // Uniform soil furrows (minimal, on all tiles)
         ctx.fillStyle = soilPalette.texture;
-        // Horizontal furrows
-        for (let i = 0; i < 3; i++) {
-          const furrowY = screenY + tileH/2 - 4 + i * 4;
-          ctx.fillRect(screenX - 10, furrowY, 20, 1);
-          ctx.fillRect(screenX - 8, furrowY + 1, 16, 1);
-        }
+        ctx.fillRect(screenX - 8, screenY + tileH/2 - 2, 16, 1);
+        ctx.fillRect(screenX - 6, screenY + tileH/2 + 2, 12, 1);
         
-        // Vertical texture lines
-        for (let i = 0; i < 4; i++) {
-          const lineX = screenX - 8 + i * 4;
-          ctx.fillRect(lineX, screenY + tileH/2 - 3, 1, 6);
-        }
-        
-        // Soil clumps and highlights
-        ctx.fillStyle = soilPalette.highlight;
-        for (let i = 0; i < 6; i++) {
-          const clumpX = screenX - 6 + (i % 3) * 6;
-          const clumpY = screenY + tileH/2 - 2 + Math.floor(i / 3) * 4;
+        // Sparse soil clumps (appear on ~25% of tiles)
+        if (random1 < 0.25) {
+          ctx.fillStyle = soilPalette.highlight;
+          const clumpX = screenX + (random2 - 0.5) * 8;
+          const clumpY = screenY + tileH/2 + (random3 - 0.5) * 4;
           ctx.fillRect(clumpX, clumpY, 2, 2);
         }
         
-        // Small stones in soil
-        ctx.fillStyle = soilPalette.stone;
-        if ((x + y) % 5 === 0) {
-          ctx.fillRect(screenX - 3, screenY + tileH/2 + 1, 1, 1);
-          ctx.fillRect(screenX + 5, screenY + tileH/2 - 2, 1, 1);
-        }
-        
-        // Deep shadows for realistic depth
-        ctx.fillStyle = soilPalette.shadow;
-        for (let i = 0; i < 3; i++) {
-          const shadowY = screenY + tileH/2 - 3 + i * 4;
-          ctx.fillRect(screenX - 10, shadowY + 1, 1, 1);
-          ctx.fillRect(screenX + 9, shadowY + 1, 1, 1);
+        // Tiny stones (appear on ~10% of tiles)
+        if (random2 < 0.1) {
+          ctx.fillStyle = soilPalette.stone;
+          const stoneX = screenX + (random1 - 0.5) * 10;
+          const stoneY = screenY + tileH/2 + (random3 - 0.5) * 6;
+          ctx.fillRect(stoneX, stoneY, 1, 1);
         }
         break;
         
       case 'water':
         const waterPalette = palettes.water;
-        // Beautiful water with ripples and reflections
-        ctx.fillStyle = waterPalette.ripple;
-        ctx.globalAlpha = 0.7;
         
-        // Concentric ripple patterns
-        for (let ring = 0; ring < 3; ring++) {
-          const radius = 4 + ring * 3;
-          for (let i = 0; i < 8; i++) {
-            const angle = (i / 8) * Math.PI * 2 + ring * 0.5;
-            const rippleX = screenX + Math.cos(angle) * radius;
-            const rippleY = screenY + tileH/2 + Math.sin(angle) * radius * 0.3;
-            ctx.fillRect(rippleX, rippleY, 1, 1);
-          }
-        }
-        
-        // Surface highlights
+        // Subtle water highlights (minimal decoration)
         ctx.fillStyle = waterPalette.highlight;
-        ctx.globalAlpha = 0.8;
-        ctx.fillRect(screenX - 6, screenY + tileH/2 - 2, 12, 1);
-        ctx.fillRect(screenX - 4, screenY + tileH/2 + 1, 8, 1);
-        
-        // Deep water patterns
-        ctx.fillStyle = waterPalette.reflection;
         ctx.globalAlpha = 0.6;
-        for (let i = 0; i < 4; i++) {
-          const waveX = screenX - 8 + i * 4;
-          const waveY = screenY + tileH/2 + Math.sin(i) * 2;
-          ctx.fillRect(waveX, waveY, 2, 1);
-        }
-        
+        ctx.fillRect(screenX - 4, screenY + tileH/2 - 1, 8, 1);
         ctx.globalAlpha = 1.0;
+        
+        // Occasional ripples (appear on ~30% of tiles)
+        if (random1 < 0.3) {
+          ctx.fillStyle = waterPalette.ripple;
+          ctx.globalAlpha = 0.5;
+          const rippleX = screenX + (random2 - 0.5) * 6;
+          const rippleY = screenY + tileH/2 + (random3 - 0.5) * 4;
+          ctx.fillRect(rippleX, rippleY, 1, 1);
+          ctx.fillRect(rippleX - 1, rippleY, 1, 1);
+          ctx.fillRect(rippleX + 1, rippleY, 1, 1);
+          ctx.globalAlpha = 1.0;
+        }
         break;
         
       case 'path':
         const pathPalette = palettes.path;
-        // Detailed cobblestone path
-        ctx.fillStyle = pathPalette.stone;
         
-        // Large path stones
-        const stonePositions = [
-          [-6, -2], [0, -3], [6, -1],
-          [-4, 2], [2, 1], [8, 3],
-          [-8, 0], [4, -1], [-2, 3]
-        ];
-        
-        for (let i = 0; i < stonePositions.length; i++) {
-          const [offsetX, offsetY] = stonePositions[i];
-          const stoneX = screenX + offsetX;
-          const stoneY = screenY + tileH/2 + offsetY;
+        // Sparse individual stones (appear on ~20% of tiles)
+        if (random1 < 0.2) {
+          ctx.fillStyle = pathPalette.stone;
+          const stoneX = screenX + (random2 - 0.5) * 8;
+          const stoneY = screenY + tileH/2 + (random3 - 0.5) * 4;
           
           // Stone body
-          ctx.fillRect(stoneX, stoneY, 3, 2);
+          ctx.fillRect(stoneX, stoneY, 2, 2);
           
-          // Stone highlights
+          // Stone highlight
           ctx.fillStyle = pathPalette.highlight;
-          ctx.fillRect(stoneX, stoneY, 2, 1);
-          
-          // Stone shadows
-          ctx.fillStyle = pathPalette.shadow;
-          ctx.fillRect(stoneX + 2, stoneY + 1, 1, 1);
-          
-          ctx.fillStyle = pathPalette.stone;
+          ctx.fillRect(stoneX, stoneY, 1, 1);
         }
         
-        // Dirt between stones
-        ctx.fillStyle = pathPalette.dirt;
-        for (let i = 0; i < 5; i++) {
-          const dirtX = screenX - 7 + i * 3.5;
-          const dirtY = screenY + tileH/2 + (i % 2) * 2;
+        // Tiny dirt patches (appear on ~15% of tiles)
+        if (random2 < 0.15) {
+          ctx.fillStyle = pathPalette.dirt;
+          const dirtX = screenX + (random1 - 0.5) * 10;
+          const dirtY = screenY + tileH/2 + (random3 - 0.5) * 6;
           ctx.fillRect(dirtX, dirtY, 2, 1);
         }
-        
-        // Path edge details
-        ctx.fillStyle = pathPalette.midtone;
-        ctx.fillRect(screenX - 10, screenY + tileH/2 - 4, 20, 1);
-        ctx.fillRect(screenX - 10, screenY + tileH/2 + 4, 20, 1);
         break;
     }
   }, [gridToScreen]);
