@@ -364,11 +364,11 @@ export const useFarmGame = create<FarmGameState>()(
               tile.crop.growthTime++;
               console.log(`Crop at (${x}, ${y}) growing: stage=${tile.crop.stage}, growthTime=${tile.crop.growthTime}`);
               
-              // Much faster growth: 10 cycles = 50 seconds to sprout, 20 cycles = 100 seconds to mature
-              if (tile.crop.stage === 'seed' && tile.crop.growthTime >= 10) {
+              // Growth timing: 25 seconds total (5 months) - 2 updates to sprout, 5 updates to mature
+              if (tile.crop.stage === 'seed' && tile.crop.growthTime >= 2) {
                 console.log(`Crop at (${x}, ${y}) growing from seed to sprout!`);
                 tile.crop.stage = 'sprout';
-              } else if (tile.crop.stage === 'sprout' && tile.crop.growthTime >= 20) {
+              } else if (tile.crop.stage === 'sprout' && tile.crop.growthTime >= 5) {
                 console.log(`Crop at (${x}, ${y}) growing from sprout to mature!`);
                 tile.crop.stage = 'mature';
               }
