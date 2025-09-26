@@ -180,8 +180,8 @@ const GameCanvas: React.FC = () => {
       case 'grass':
         const grassPalette = palettes.grass;
         
-        // Sparse tiny flowers (appear on ~15% of grass tiles)
-        if (random1 < 0.15) {
+        // Small flowers (appear on ~12% of grass tiles)
+        if (random1 < 0.12) {
           // Small flower
           ctx.fillStyle = grassPalette.flower;
           const flowerX = screenX + (random2 - 0.5) * 8;
@@ -193,87 +193,48 @@ const GameCanvas: React.FC = () => {
           ctx.fillRect(flowerX, flowerY, 1, 1);
         }
         
-        // Tiny grass tufts (appear on ~20% of tiles)
-        if (random2 < 0.2) {
+        // Three-blade grass tufts (appear on ~18% of tiles)
+        if (random2 < 0.18) {
+          const grassX = screenX + (random1 - 0.5) * 10;
+          const grassY = screenY + tileH/2 + (random3 - 0.5) * 6;
+          
+          // Grass shadow at root
+          ctx.fillStyle = grassPalette.shadow;
+          ctx.fillRect(grassX - 1, grassY + 2, 3, 1);
+          
+          // Three grass blades
           ctx.fillStyle = grassPalette.highlight;
-          const tufuX = screenX + (random1 - 0.5) * 10;
-          const tufuY = screenY + tileH/2 + (random3 - 0.5) * 6;
-          ctx.fillRect(tufuX, tufuY, 1, 2);
-          ctx.fillRect(tufuX + 1, tufuY + 1, 1, 1);
+          // Left blade
+          ctx.fillRect(grassX - 1, grassY - 2, 1, 4);
+          // Center blade (tallest)
+          ctx.fillRect(grassX, grassY - 3, 1, 5);
+          // Right blade
+          ctx.fillRect(grassX + 1, grassY - 1, 1, 3);
+          
+          // Grass blade tips (lighter green)
+          ctx.fillStyle = grassPalette.midtone;
+          ctx.fillRect(grassX - 1, grassY - 2, 1, 1);
+          ctx.fillRect(grassX, grassY - 3, 1, 1);
+          ctx.fillRect(grassX + 1, grassY - 1, 1, 1);
         }
         break;
         
       case 'soil':
-        const soilPalette = palettes.soil;
-        
-        // Uniform soil furrows (minimal, on all tiles)
-        ctx.fillStyle = soilPalette.texture;
-        ctx.fillRect(screenX - 8, screenY + tileH/2 - 2, 16, 1);
-        ctx.fillRect(screenX - 6, screenY + tileH/2 + 2, 12, 1);
-        
-        // Sparse soil clumps (appear on ~25% of tiles)
-        if (random1 < 0.25) {
-          ctx.fillStyle = soilPalette.highlight;
-          const clumpX = screenX + (random2 - 0.5) * 8;
-          const clumpY = screenY + tileH/2 + (random3 - 0.5) * 4;
-          ctx.fillRect(clumpX, clumpY, 2, 2);
-        }
-        
-        // Tiny stones (appear on ~10% of tiles)
-        if (random2 < 0.1) {
-          ctx.fillStyle = soilPalette.stone;
-          const stoneX = screenX + (random1 - 0.5) * 10;
-          const stoneY = screenY + tileH/2 + (random3 - 0.5) * 6;
-          ctx.fillRect(stoneX, stoneY, 1, 1);
-        }
+        // Clean soil with no decorations - just the base color
         break;
         
       case 'water':
         const waterPalette = palettes.water;
         
-        // Subtle water highlights (minimal decoration)
+        // Minimal water highlights only
         ctx.fillStyle = waterPalette.highlight;
-        ctx.globalAlpha = 0.6;
-        ctx.fillRect(screenX - 4, screenY + tileH/2 - 1, 8, 1);
+        ctx.globalAlpha = 0.5;
+        ctx.fillRect(screenX - 3, screenY + tileH/2, 6, 1);
         ctx.globalAlpha = 1.0;
-        
-        // Occasional ripples (appear on ~30% of tiles)
-        if (random1 < 0.3) {
-          ctx.fillStyle = waterPalette.ripple;
-          ctx.globalAlpha = 0.5;
-          const rippleX = screenX + (random2 - 0.5) * 6;
-          const rippleY = screenY + tileH/2 + (random3 - 0.5) * 4;
-          ctx.fillRect(rippleX, rippleY, 1, 1);
-          ctx.fillRect(rippleX - 1, rippleY, 1, 1);
-          ctx.fillRect(rippleX + 1, rippleY, 1, 1);
-          ctx.globalAlpha = 1.0;
-        }
         break;
         
       case 'path':
-        const pathPalette = palettes.path;
-        
-        // Sparse individual stones (appear on ~20% of tiles)
-        if (random1 < 0.2) {
-          ctx.fillStyle = pathPalette.stone;
-          const stoneX = screenX + (random2 - 0.5) * 8;
-          const stoneY = screenY + tileH/2 + (random3 - 0.5) * 4;
-          
-          // Stone body
-          ctx.fillRect(stoneX, stoneY, 2, 2);
-          
-          // Stone highlight
-          ctx.fillStyle = pathPalette.highlight;
-          ctx.fillRect(stoneX, stoneY, 1, 1);
-        }
-        
-        // Tiny dirt patches (appear on ~15% of tiles)
-        if (random2 < 0.15) {
-          ctx.fillStyle = pathPalette.dirt;
-          const dirtX = screenX + (random1 - 0.5) * 10;
-          const dirtY = screenY + tileH/2 + (random3 - 0.5) * 6;
-          ctx.fillRect(dirtX, dirtY, 2, 1);
-        }
+        // Clean path with no decorations - just the base color
         break;
     }
   }, [gridToScreen]);
