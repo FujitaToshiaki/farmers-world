@@ -17,25 +17,29 @@ const GameCanvas: React.FC = () => {
 
   // Convert grid coordinates to quarter-view screen coordinates with camera centering
   const gridToScreen = useCallback((gridX: number, gridY: number, height: number = 0) => {
-    const player = gameState.player;
+    const player = gameState?.player;
     
-    // Calculate camera offset to center on player
-    const cameraOffsetX = (player.x - player.y) * (QUARTER_VIEW.TILE_WIDTH / 2);
-    const cameraOffsetY = (player.x + player.y) * (QUARTER_VIEW.TILE_HEIGHT / 2);
+    // Use camera offset only if player is available, otherwise center at origin
+    const playerX = player?.x || 0;
+    const playerY = player?.y || 0;
+    const cameraOffsetX = (playerX - playerY) * (QUARTER_VIEW.TILE_WIDTH / 2);
+    const cameraOffsetY = (playerX + playerY) * (QUARTER_VIEW.TILE_HEIGHT / 2);
     
     // Apply quarter-view transformation with camera centering
     const screenX = QUARTER_VIEW.OFFSET_X + (gridX - gridY) * (QUARTER_VIEW.TILE_WIDTH / 2) - cameraOffsetX;
     const screenY = QUARTER_VIEW.OFFSET_Y + (gridX + gridY) * (QUARTER_VIEW.TILE_HEIGHT / 2) - cameraOffsetY - height * QUARTER_VIEW.TILE_DEPTH;
     return { screenX, screenY };
-  }, [gameState.player]);
+  }, [gameState?.player]);
 
   // Convert screen coordinates to grid coordinates (for click handling) with camera offset
   const screenToGrid = useCallback((screenX: number, screenY: number) => {
-    const player = gameState.player;
+    const player = gameState?.player;
     
-    // Calculate camera offset to match gridToScreen
-    const cameraOffsetX = (player.x - player.y) * (QUARTER_VIEW.TILE_WIDTH / 2);
-    const cameraOffsetY = (player.x + player.y) * (QUARTER_VIEW.TILE_HEIGHT / 2);
+    // Use camera offset only if player is available, otherwise center at origin
+    const playerX = player?.x || 0;
+    const playerY = player?.y || 0;
+    const cameraOffsetX = (playerX - playerY) * (QUARTER_VIEW.TILE_WIDTH / 2);
+    const cameraOffsetY = (playerX + playerY) * (QUARTER_VIEW.TILE_HEIGHT / 2);
     
     // Adjust screen coordinates for camera offset
     const offsetX = screenX - QUARTER_VIEW.OFFSET_X + cameraOffsetX;
@@ -45,7 +49,7 @@ const GameCanvas: React.FC = () => {
     const gridY = Math.round((offsetY / (QUARTER_VIEW.TILE_HEIGHT / 2) - offsetX / (QUARTER_VIEW.TILE_WIDTH / 2)) / 2);
     
     return { gridX, gridY };
-  }, [gameState.player]);
+  }, [gameState?.player]);
 
   // Handle canvas clicks for planting/harvesting/weed removal (updated for quarter-view)
   const handleClick = useCallback((event: React.MouseEvent<HTMLCanvasElement>) => {
@@ -469,10 +473,12 @@ const GameCanvas: React.FC = () => {
     }
 
     // Add player to render queue with quarter-view depth sorting
-    const player = gameState.player;
-    const playerHeight = 1;
-    const { screenY: playerScreenY } = gridToScreen(player.x, player.y, playerHeight);
-    renderQueue.push({ type: 'player', data: player, sortY: playerScreenY + playerHeight * 0.01 });
+    const player = gameState?.player;
+    if (player) {
+      const playerHeight = 1;
+      const { screenY: playerScreenY } = gridToScreen(player.x, player.y, playerHeight);
+      renderQueue.push({ type: 'player', data: player, sortY: playerScreenY + playerHeight * 0.01 });
+    }
 
     // Sort render queue by Y position for proper depth layering
     renderQueue.sort((a, b) => a.sortY - b.sortY);
