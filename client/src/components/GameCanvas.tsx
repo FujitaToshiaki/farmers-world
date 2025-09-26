@@ -235,111 +235,134 @@ const GameCanvas: React.FC = () => {
     }
   }, [gridToScreen]);
 
-  // Draw quarter-view isometric large hut (3x3 tiles)
-  const drawQuarterViewHut = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
-    const hutHeight = 2; // Large huts are taller
-    const { screenX, screenY } = gridToScreen(gridX, gridY, hutHeight);
+  // Draw individual building block
+  const drawBuildingBlock = useCallback((ctx: CanvasRenderingContext2D, x: number, y: number, blockType: string, height: number = 0) => {
+    const { screenX, screenY } = gridToScreen(x, y, height);
+    const blockSize = 16;
     
-    // Large hut ground shadow (3x3 area)
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-    ctx.beginPath();
-    ctx.ellipse(screenX, screenY + 15, 40, 20, 0, 0, 2 * Math.PI);
-    ctx.fill();
-    
-    // Large hut dimensions (3x3 tiles)
-    const hutWidth = 48;
-    const hutDepth = 36;
-    const wallHeight = 20;
-    const roofHeight = 16;
-    
-    // Hut base/floor
-    ctx.fillStyle = '#8B7355';
-    ctx.fillRect(screenX - hutWidth/2, screenY - hutDepth/2, hutWidth, hutDepth);
-    
-    // Front wall
-    ctx.fillStyle = '#D2B48C';
-    ctx.fillRect(screenX - hutWidth/2, screenY - hutDepth/2, hutWidth, wallHeight);
-    
-    // Front wall highlights
-    ctx.fillStyle = '#F5DEB3';
-    ctx.fillRect(screenX - hutWidth/2, screenY - hutDepth/2, hutWidth - 2, 3);
-    ctx.fillRect(screenX - hutWidth/2, screenY - hutDepth/2, 3, wallHeight - 2);
-    
-    // Right wall (side perspective)
-    ctx.fillStyle = '#C8A575';
-    ctx.fillRect(screenX + hutWidth/2 - 3, screenY - hutDepth/2, 3, wallHeight);
-    ctx.fillRect(screenX - hutWidth/2 + 3, screenY + hutDepth/2 - 3, hutWidth - 3, 3);
-    
-    // Roof (front slope) - larger
-    ctx.fillStyle = '#8B4513';
-    ctx.beginPath();
-    ctx.moveTo(screenX - hutWidth/2, screenY - hutDepth/2);
-    ctx.lineTo(screenX, screenY - hutDepth/2 - roofHeight);
-    ctx.lineTo(screenX + hutWidth/2, screenY - hutDepth/2);
-    ctx.lineTo(screenX - hutWidth/2, screenY - hutDepth/2);
-    ctx.fill();
-    
-    // Roof (right slope) - larger
-    ctx.fillStyle = '#654321';
-    ctx.beginPath();
-    ctx.moveTo(screenX + hutWidth/2, screenY - hutDepth/2);
-    ctx.lineTo(screenX, screenY - hutDepth/2 - roofHeight);
-    ctx.lineTo(screenX, screenY + hutDepth/2 - roofHeight);
-    ctx.lineTo(screenX + hutWidth/2, screenY + hutDepth/2);
-    ctx.fill();
-    
-    // Roof ridge
-    ctx.fillStyle = '#8B4513';
-    ctx.fillRect(screenX - 2, screenY - hutDepth/2 - roofHeight, 4, hutDepth);
-    
-    // Large door
-    ctx.fillStyle = '#654321';
-    ctx.fillRect(screenX - 6, screenY - hutDepth/2 + wallHeight - 14, 12, 14);
-    
-    // Door frame
-    ctx.fillStyle = '#8B4513';
-    ctx.fillRect(screenX - 7, screenY - hutDepth/2 + wallHeight - 15, 14, 2);
-    ctx.fillRect(screenX - 7, screenY - hutDepth/2 + wallHeight - 15, 2, 15);
-    ctx.fillRect(screenX + 5, screenY - hutDepth/2 + wallHeight - 15, 2, 15);
-    
-    // Door handles
-    ctx.fillStyle = '#FFD700';
-    ctx.fillRect(screenX + 3, screenY - hutDepth/2 + wallHeight - 7, 2, 2);
-    ctx.fillRect(screenX - 5, screenY - hutDepth/2 + wallHeight - 7, 2, 2);
-    
-    // Large windows
-    ctx.fillStyle = '#87CEEB';
-    ctx.fillRect(screenX - 18, screenY - hutDepth/2 + 6, 8, 6);
-    ctx.fillRect(screenX + 10, screenY - hutDepth/2 + 6, 8, 6);
-    
-    // Window frames
-    ctx.fillStyle = '#8B4513';
-    // Left window
-    ctx.fillRect(screenX - 19, screenY - hutDepth/2 + 5, 10, 1);
-    ctx.fillRect(screenX - 19, screenY - hutDepth/2 + 5, 1, 8);
-    ctx.fillRect(screenX - 11, screenY - hutDepth/2 + 5, 1, 8);
-    ctx.fillRect(screenX - 19, screenY - hutDepth/2 + 12, 10, 1);
-    // Right window
-    ctx.fillRect(screenX + 9, screenY - hutDepth/2 + 5, 10, 1);
-    ctx.fillRect(screenX + 9, screenY - hutDepth/2 + 5, 1, 8);
-    ctx.fillRect(screenX + 17, screenY - hutDepth/2 + 5, 1, 8);
-    ctx.fillRect(screenX + 9, screenY - hutDepth/2 + 12, 10, 1);
-    
-    // Large chimney
-    ctx.fillStyle = '#696969';
-    ctx.fillRect(screenX + 12, screenY - hutDepth/2 - roofHeight + 4, 6, 12);
-    
-    // Chimney top
-    ctx.fillStyle = '#808080';
-    ctx.fillRect(screenX + 10, screenY - hutDepth/2 - roofHeight + 2, 10, 3);
-    
-    // More prominent smoke
-    ctx.fillStyle = 'rgba(200, 200, 200, 0.7)';
-    ctx.fillRect(screenX + 13, screenY - hutDepth/2 - roofHeight - 3, 2, 4);
-    ctx.fillRect(screenX + 15, screenY - hutDepth/2 - roofHeight - 6, 2, 4);
-    ctx.fillRect(screenX + 17, screenY - hutDepth/2 - roofHeight - 5, 2, 3);
-    ctx.fillRect(screenX + 19, screenY - hutDepth/2 - roofHeight - 8, 1, 2);
+    switch (blockType) {
+      case 'wall':
+        // Wall block
+        ctx.fillStyle = '#D2B48C';
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
+        // Wall highlights
+        ctx.fillStyle = '#F5DEB3';
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize - 1, 2);
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize - 1);
+        // Wall shadows
+        ctx.fillStyle = '#C8A575';
+        ctx.fillRect(screenX - blockSize/2 + 2, screenY + blockSize/2 - 2, blockSize - 2, 2);
+        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2 + 2, 2, blockSize - 2);
+        break;
+        
+      case 'door':
+        // Door block
+        ctx.fillStyle = '#654321';
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
+        // Door frame
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, 2);
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize);
+        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2, 2, blockSize);
+        // Door handle
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(screenX + 3, screenY, 2, 2);
+        break;
+        
+      case 'window':
+        // Window block
+        ctx.fillStyle = '#D2B48C';
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
+        // Window glass
+        ctx.fillStyle = '#87CEEB';
+        ctx.fillRect(screenX - 6, screenY - 4, 12, 8);
+        // Window frame
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(screenX - 7, screenY - 5, 14, 1);
+        ctx.fillRect(screenX - 7, screenY - 5, 1, 10);
+        ctx.fillRect(screenX + 6, screenY - 5, 1, 10);
+        ctx.fillRect(screenX - 7, screenY + 4, 14, 1);
+        break;
+        
+      case 'roof':
+        // Roof block
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
+        // Roof highlights
+        ctx.fillStyle = '#A0522D';
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize - 1, 2);
+        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize - 1);
+        // Roof shadows
+        ctx.fillStyle = '#654321';
+        ctx.fillRect(screenX - blockSize/2 + 2, screenY + blockSize/2 - 2, blockSize - 2, 2);
+        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2 + 2, 2, blockSize - 2);
+        break;
+        
+      case 'chimney':
+        // Chimney block
+        ctx.fillStyle = '#696969';
+        ctx.fillRect(screenX - 4, screenY - 6, 8, 12);
+        // Chimney top
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(screenX - 5, screenY - 7, 10, 2);
+        break;
+    }
   }, [gridToScreen]);
+
+  // Draw quarter-view isometric house built from blocks (3x3 tiles)
+  const drawQuarterViewHut = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
+    // House shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.beginPath();
+    const { screenX: shadowX, screenY: shadowY } = gridToScreen(gridX, gridY, 0);
+    ctx.ellipse(shadowX, shadowY + 10, 35, 20, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    
+    // Build house with individual blocks (3x3 structure)
+    
+    // Foundation level (height 0.5)
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'wall', 0.5);
+      }
+    }
+    
+    // Wall level (height 1.5)
+    // Back wall
+    drawBuildingBlock(ctx, gridX - 1, gridY - 1, 'wall', 1.5);
+    drawBuildingBlock(ctx, gridX, gridY - 1, 'wall', 1.5);
+    drawBuildingBlock(ctx, gridX + 1, gridY - 1, 'wall', 1.5);
+    
+    // Side walls
+    drawBuildingBlock(ctx, gridX - 1, gridY, 'wall', 1.5);
+    drawBuildingBlock(ctx, gridX + 1, gridY, 'wall', 1.5);
+    drawBuildingBlock(ctx, gridX - 1, gridY + 1, 'wall', 1.5);
+    drawBuildingBlock(ctx, gridX + 1, gridY + 1, 'wall', 1.5);
+    
+    // Front wall with door and window
+    drawBuildingBlock(ctx, gridX, gridY + 1, 'door', 1.5);
+    
+    // Windows on side walls
+    drawBuildingBlock(ctx, gridX - 1, gridY, 'window', 1.5);
+    drawBuildingBlock(ctx, gridX + 1, gridY, 'window', 1.5);
+    
+    // Roof level (height 2.5)
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'roof', 2.5);
+      }
+    }
+    
+    // Chimney (height 3.5)
+    drawBuildingBlock(ctx, gridX + 1, gridY - 1, 'chimney', 3.5);
+    
+    // Smoke from chimney
+    ctx.fillStyle = 'rgba(200, 200, 200, 0.6)';
+    const { screenX: chimneyX, screenY: chimneyY } = gridToScreen(gridX + 1, gridY - 1, 4);
+    ctx.fillRect(chimneyX - 1, chimneyY - 8, 2, 4);
+    ctx.fillRect(chimneyX + 1, chimneyY - 12, 2, 4);
+    ctx.fillRect(chimneyX + 3, chimneyY - 10, 1, 2);
+  }, [gridToScreen, drawBuildingBlock]);
 
   // Draw quarter-view isometric tree with realistic, full canopy style
   const drawQuarterViewTree = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
@@ -770,7 +793,7 @@ const GameCanvas: React.FC = () => {
       }
     });
 
-  }, [gameState, drawQuarterViewTile, drawQuarterViewTree, drawQuarterViewCrop, drawQuarterViewWeed, drawQuarterViewPlayer, drawQuarterViewHut]);
+  }, [gameState, drawQuarterViewTile, drawQuarterViewTree, drawQuarterViewCrop, drawQuarterViewWeed, drawQuarterViewPlayer, drawQuarterViewHut, drawBuildingBlock]);
 
   // Render when gameState changes
   useEffect(() => {
