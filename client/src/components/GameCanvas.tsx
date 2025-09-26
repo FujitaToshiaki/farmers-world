@@ -909,12 +909,20 @@ const GameCanvas: React.FC = () => {
           renderQueue.push({ type: 'weed', data: weedData, sortY: screenY + weedHeight * 0.01 });
         }
 
-        // Store tree data for quarter-view depth sorting
+        // Store tree data for quarter-view depth sorting (but not in building areas)
         if (tile.tree) {
-          const treeHeight = 2;
-          const { screenY } = gridToScreen(x, y, treeHeight);
-          const treeData = { x, y };
-          renderQueue.push({ type: 'tree', data: treeData, sortY: screenY + treeHeight * 0.01 });
+          // Check if this tile has a building to avoid drawing trees through buildings
+          const hasBuilding = gameState?.map.buildings?.some(building => {
+            return x >= building.x - 1 && x <= building.x + 1 && 
+                   y >= building.y - 1 && y <= building.y + 1;
+          }) || false;
+          
+          if (!hasBuilding) {
+            const treeHeight = 2;
+            const { screenY } = gridToScreen(x, y, treeHeight);
+            const treeData = { x, y };
+            renderQueue.push({ type: 'tree', data: treeData, sortY: screenY + treeHeight * 0.01 });
+          }
         }
       }
     }
