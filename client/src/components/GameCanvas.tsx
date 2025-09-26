@@ -235,16 +235,16 @@ const GameCanvas: React.FC = () => {
     }
   }, [gridToScreen]);
 
-  // Draw individual building block with quarter-view diamond shape like map tiles
+  // Draw building block using EXACT same method as map tiles
   const drawBuildingBlock = useCallback((ctx: CanvasRenderingContext2D, x: number, y: number, blockType: string, height: number = 0) => {
     const { screenX, screenY } = gridToScreen(x, y, height);
     
-    // Use same dimensions as map tiles
+    // Use EXACT same tile drawing method as map tiles
     const tileW = QUARTER_VIEW.TILE_WIDTH;
     const tileH = QUARTER_VIEW.TILE_HEIGHT;
     const depth = QUARTER_VIEW.TILE_DEPTH;
     
-    // Define diamond shape points for block top (same as tile)
+    // Define diamond shape points for block top (IDENTICAL to map tile drawing)
     const topPoints = [
       [screenX, screenY],                    // top point
       [screenX + tileW/2, screenY + tileH/2], // right point
@@ -252,8 +252,8 @@ const GameCanvas: React.FC = () => {
       [screenX - tileW/2, screenY + tileH/2]  // left point
     ];
     
-    // Block type colors
-    const blockColors = {
+    // Block type color palettes (same structure as map tiles)
+    const blockPalettes = {
       wall: { top: '#D2B48C', left: '#C8A575', right: '#B8956F' },
       door: { top: '#654321', left: '#5A3A1C', right: '#4F3318' },
       window: { top: '#D2B48C', left: '#C8A575', right: '#B8956F' },
@@ -261,10 +261,10 @@ const GameCanvas: React.FC = () => {
       chimney: { top: '#696969', left: '#5A5A5A', right: '#4F4F4F' }
     };
     
-    const colors = blockColors[blockType as keyof typeof blockColors] || blockColors.wall;
+    const palette = blockPalettes[blockType as keyof typeof blockPalettes] || blockPalettes.wall;
     
-    // Draw block top (diamond shape)
-    ctx.fillStyle = colors.top;
+    // Draw tile top (diamond shape) - IDENTICAL method to map tiles
+    ctx.fillStyle = palette.top;
     ctx.beginPath();
     ctx.moveTo(topPoints[0][0], topPoints[0][1]);
     for (let i = 1; i < topPoints.length; i++) {
@@ -273,8 +273,8 @@ const GameCanvas: React.FC = () => {
     ctx.closePath();
     ctx.fill();
     
-    // Draw left side for 3D effect
-    ctx.fillStyle = colors.left;
+    // Draw left side (if block has height) - IDENTICAL method to map tiles
+    ctx.fillStyle = palette.left;
     ctx.beginPath();
     ctx.moveTo(screenX - tileW/2, screenY + tileH/2);
     ctx.lineTo(screenX - tileW/2, screenY + tileH/2 + depth);
@@ -283,8 +283,8 @@ const GameCanvas: React.FC = () => {
     ctx.closePath();
     ctx.fill();
     
-    // Draw right side for 3D effect
-    ctx.fillStyle = colors.right;
+    // Draw right side (if block has height) - IDENTICAL method to map tiles
+    ctx.fillStyle = palette.right;
     ctx.beginPath();
     ctx.moveTo(screenX + tileW/2, screenY + tileH/2);
     ctx.lineTo(screenX + tileW/2, screenY + tileH/2 + depth);
@@ -293,221 +293,106 @@ const GameCanvas: React.FC = () => {
     ctx.closePath();
     ctx.fill();
     
-    // Add special details for specific block types
+    // Add block-specific details AFTER the base tile is drawn
     switch (blockType) {
       case 'door':
+        // Door details overlaid on the tile
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(screenX - 6, screenY + 6, 12, 1);
+        ctx.fillRect(screenX - 6, screenY + 14, 12, 1);
+        ctx.fillRect(screenX - 6, screenY + 6, 1, 8);
+        ctx.fillRect(screenX + 5, screenY + 6, 1, 8);
         // Door handle
         ctx.fillStyle = '#FFD700';
-        ctx.fillRect(screenX + 8, screenY + tileH/2 + 2, 3, 3);
-        // Door frame lines
-        ctx.fillStyle = '#8B4513';
-        ctx.strokeStyle = '#8B4513';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(screenX - 8, screenY + tileH/2 - 4);
-        ctx.lineTo(screenX + 8, screenY + tileH/2 - 4);
-        ctx.moveTo(screenX - 8, screenY + tileH/2 + 8);
-        ctx.lineTo(screenX + 8, screenY + tileH/2 + 8);
-        ctx.stroke();
+        ctx.fillRect(screenX + 3, screenY + 10, 2, 2);
         break;
         
       case 'window':
-        // Window glass
+        // Window glass centered on tile
         ctx.fillStyle = '#87CEEB';
-        ctx.fillRect(screenX - 8, screenY + tileH/2 - 3, 16, 6);
+        ctx.fillRect(screenX - 8, screenY + 8, 16, 6);
         // Window frame
         ctx.fillStyle = '#8B4513';
         ctx.strokeStyle = '#8B4513';
         ctx.lineWidth = 1;
-        ctx.strokeRect(screenX - 9, screenY + tileH/2 - 4, 18, 8);
+        ctx.strokeRect(screenX - 9, screenY + 7, 18, 8);
         // Window cross
         ctx.beginPath();
-        ctx.moveTo(screenX, screenY + tileH/2 - 4);
-        ctx.lineTo(screenX, screenY + tileH/2 + 4);
-        ctx.moveTo(screenX - 9, screenY + tileH/2);
-        ctx.lineTo(screenX + 9, screenY + tileH/2);
+        ctx.moveTo(screenX, screenY + 7);
+        ctx.lineTo(screenX, screenY + 15);
+        ctx.moveTo(screenX - 9, screenY + 11);
+        ctx.lineTo(screenX + 9, screenY + 11);
         ctx.stroke();
         break;
         
       case 'chimney':
-        // Chimney smoke
+        // Chimney details
+        ctx.fillStyle = '#A0A0A0';
+        ctx.fillRect(screenX - 4, screenY + 4, 8, 8);
+        // Smoke
         ctx.fillStyle = 'rgba(200, 200, 200, 0.6)';
-        ctx.fillRect(screenX - 2, screenY - 8, 2, 4);
-        ctx.fillRect(screenX, screenY - 12, 2, 4);
-        ctx.fillRect(screenX + 2, screenY - 10, 1, 2);
+        ctx.fillRect(screenX - 1, screenY - 4, 2, 3);
+        ctx.fillRect(screenX + 1, screenY - 8, 2, 3);
         break;
     }
   }, [gridToScreen]);
 
-  // Draw quarter-view isometric house built from stacked blocks (3x3 tiles)
+  // Draw quarter-view house using identical tile drawing method as map tiles
   const drawQuarterViewHut = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
-    const { screenX: baseX, screenY: baseY } = gridToScreen(gridX, gridY, 0);
-    
-    // 3x3 diamond-shaped house shadow matching the block layout
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    
-    // Draw shadow for each foundation block position
+    // Draw house shadow first
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         const { screenX: shadowX, screenY: shadowY } = gridToScreen(gridX + dx, gridY + dy, 0);
         const tileW = QUARTER_VIEW.TILE_WIDTH;
         const tileH = QUARTER_VIEW.TILE_HEIGHT;
         
-        // Shadow diamond shape (slightly offset down and right)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
         ctx.beginPath();
-        ctx.moveTo(shadowX + 2, shadowY + 2);                         // top point
-        ctx.lineTo(shadowX + tileW/2 + 2, shadowY + tileH/2 + 2);      // right point
-        ctx.lineTo(shadowX + 2, shadowY + tileH + 2);                 // bottom point
-        ctx.lineTo(shadowX - tileW/2 + 2, shadowY + tileH/2 + 2);      // left point
+        ctx.moveTo(shadowX + 2, shadowY + 2);
+        ctx.lineTo(shadowX + tileW/2 + 2, shadowY + tileH/2 + 2);
+        ctx.lineTo(shadowX + 2, shadowY + tileH + 2);
+        ctx.lineTo(shadowX - tileW/2 + 2, shadowY + tileH/2 + 2);
         ctx.closePath();
         ctx.fill();
       }
     }
     
-    const blockSize = 16;
-    
-    // Build house layer by layer with individual blocks
-    
-    // Layer 1: Foundation blocks (height 0.5)
+    // Layer 1: Foundation blocks (height 0.5) - Use drawBuildingBlock for EXACT tile size
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
-        const { screenX, screenY } = gridToScreen(gridX + dx, gridY + dy, 0.5);
-        
-        // Foundation block
-        ctx.fillStyle = '#8B7355';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
-        
-        // Foundation highlights
-        ctx.fillStyle = '#A0895C';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize - 1, 2);
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize - 1);
-        
-        // Foundation shadows
-        ctx.fillStyle = '#6B5D47';
-        ctx.fillRect(screenX - blockSize/2 + 1, screenY + blockSize/2 - 2, blockSize - 1, 2);
-        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2 + 1, 2, blockSize - 1);
+        drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'wall', 0.5);
       }
     }
     
-    // Layer 2: Wall blocks (height 1.5)
-    const wallPositions = [
+    // Layer 2: Wall blocks (height 1.5) - Use drawBuildingBlock for EXACT tile size
+    const wallConfigs = [
       // Back wall
-      [-1, -1], [0, -1], [1, -1],
-      // Side walls
-      [-1, 0], [1, 0], [-1, 1], [1, 1],
-      // Front center (will be door)
-      [0, 1]
+      { dx: -1, dy: -1, type: 'wall' },
+      { dx: 0, dy: -1, type: 'wall' },
+      { dx: 1, dy: -1, type: 'wall' },
+      // Side walls with windows
+      { dx: -1, dy: 0, type: 'window' },
+      { dx: 1, dy: 0, type: 'window' },
+      { dx: -1, dy: 1, type: 'wall' },
+      { dx: 1, dy: 1, type: 'wall' },
+      // Front center door
+      { dx: 0, dy: 1, type: 'door' }
     ];
     
-    wallPositions.forEach(([dx, dy]) => {
-      const { screenX, screenY } = gridToScreen(gridX + dx, gridY + dy, 1.5);
-      
-      if (dx === 0 && dy === 1) {
-        // Door block
-        ctx.fillStyle = '#654321';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
-        
-        // Door frame
-        ctx.fillStyle = '#8B4513';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, 2);
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize);
-        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2, 2, blockSize);
-        
-        // Door handle
-        ctx.fillStyle = '#FFD700';
-        ctx.fillRect(screenX + 3, screenY, 2, 2);
-        
-      } else if ((dx === -1 && dy === 0) || (dx === 1 && dy === 0)) {
-        // Window blocks
-        ctx.fillStyle = '#D2B48C';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
-        
-        // Wall highlights
-        ctx.fillStyle = '#F5DEB3';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize - 1, 2);
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize - 1);
-        
-        // Wall shadows
-        ctx.fillStyle = '#C8A575';
-        ctx.fillRect(screenX - blockSize/2 + 1, screenY + blockSize/2 - 2, blockSize - 1, 2);
-        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2 + 1, 2, blockSize - 1);
-        
-        // Window glass
-        ctx.fillStyle = '#87CEEB';
-        ctx.fillRect(screenX - 6, screenY - 4, 12, 8);
-        
-        // Window frame
-        ctx.fillStyle = '#8B4513';
-        ctx.fillRect(screenX - 7, screenY - 5, 14, 1);
-        ctx.fillRect(screenX - 7, screenY - 5, 1, 10);
-        ctx.fillRect(screenX + 6, screenY - 5, 1, 10);
-        ctx.fillRect(screenX - 7, screenY + 4, 14, 1);
-        
-      } else {
-        // Regular wall blocks
-        ctx.fillStyle = '#D2B48C';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
-        
-        // Wall highlights
-        ctx.fillStyle = '#F5DEB3';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize - 1, 2);
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize - 1);
-        
-        // Wall shadows
-        ctx.fillStyle = '#C8A575';
-        ctx.fillRect(screenX - blockSize/2 + 1, screenY + blockSize/2 - 2, blockSize - 1, 2);
-        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2 + 1, 2, blockSize - 1);
-      }
+    wallConfigs.forEach(({ dx, dy, type }) => {
+      drawBuildingBlock(ctx, gridX + dx, gridY + dy, type, 1.5);
     });
     
-    // Layer 3: Roof blocks (height 2.5)
+    // Layer 3: Roof blocks (height 2.5) - Use drawBuildingBlock for EXACT tile size
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
-        const { screenX, screenY } = gridToScreen(gridX + dx, gridY + dy, 2.5);
-        
-        // Roof block
-        ctx.fillStyle = '#8B4513';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize, blockSize);
-        
-        // Roof highlights
-        ctx.fillStyle = '#A0522D';
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, blockSize - 1, 2);
-        ctx.fillRect(screenX - blockSize/2, screenY - blockSize/2, 2, blockSize - 1);
-        
-        // Roof shadows
-        ctx.fillStyle = '#654321';
-        ctx.fillRect(screenX - blockSize/2 + 1, screenY + blockSize/2 - 2, blockSize - 1, 2);
-        ctx.fillRect(screenX + blockSize/2 - 2, screenY - blockSize/2 + 1, 2, blockSize - 1);
+        drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'roof', 2.5);
       }
     }
     
-    // Chimney block (height 3.5)
-    const { screenX: chimneyX, screenY: chimneyY } = gridToScreen(gridX + 1, gridY - 1, 3.5);
-    
-    // Chimney block
-    ctx.fillStyle = '#696969';
-    ctx.fillRect(chimneyX - 6, chimneyY - 8, 12, 16);
-    
-    // Chimney highlights
-    ctx.fillStyle = '#808080';
-    ctx.fillRect(chimneyX - 6, chimneyY - 8, 12, 2);
-    ctx.fillRect(chimneyX - 6, chimneyY - 8, 2, 16);
-    
-    // Chimney shadows
-    ctx.fillStyle = '#505050';
-    ctx.fillRect(chimneyX - 5, chimneyY + 6, 11, 2);
-    ctx.fillRect(chimneyX + 4, chimneyY - 7, 2, 15);
-    
-    // Chimney top
-    ctx.fillStyle = '#A0A0A0';
-    ctx.fillRect(chimneyX - 7, chimneyY - 10, 14, 3);
-    
-    // Smoke from chimney
-    ctx.fillStyle = 'rgba(200, 200, 200, 0.6)';
-    ctx.fillRect(chimneyX - 1, chimneyY - 14, 2, 4);
-    ctx.fillRect(chimneyX + 1, chimneyY - 18, 2, 4);
-    ctx.fillRect(chimneyX + 3, chimneyY - 16, 1, 2);
-  }, [gridToScreen]);
+    // Chimney block (height 3.5) - Use drawBuildingBlock for EXACT tile size
+    drawBuildingBlock(ctx, gridX + 1, gridY - 1, 'chimney', 3.5);
+  }, [gridToScreen, drawBuildingBlock]);
 
   // Draw quarter-view isometric tree with realistic, full canopy style
   const drawQuarterViewTree = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
