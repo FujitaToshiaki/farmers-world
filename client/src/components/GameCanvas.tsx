@@ -170,6 +170,7 @@ const GameCanvas: React.FC = () => {
     }
 
     // Check if this tile has a building on it to avoid drawing grass decorations under buildings
+    // This covers the full building footprint including all layers (foundation, walls, roof)
     const hasBuilding = gameState?.map.buildings?.some(building => {
       // Check if current tile is within building's 3x3 area
       return x >= building.x - 1 && x <= building.x + 1 && 
@@ -354,15 +355,30 @@ const GameCanvas: React.FC = () => {
         break;
         
       case 'roof':
-        // Add roof tile texture
+        // Add roof tile texture following quarter-view diamond shape
         ctx.fillStyle = '#654321';
-        // Roof tile lines (horizontal)
+        
+        // Draw roof tile lines following the isometric perspective
+        // Diagonal lines from top-left to bottom-right
         for (let i = 0; i < 3; i++) {
-          ctx.fillRect(screenX - tileW/2 + 4, screenY + 4 + i * 4, tileW - 8, 1);
+          const offset = i * 6;
+          ctx.beginPath();
+          ctx.moveTo(screenX - 16 + offset, screenY + 6 + offset/2);
+          ctx.lineTo(screenX + 4 + offset, screenY + 11 + offset/2);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = '#654321';
+          ctx.stroke();
         }
-        // Roof tile vertical separators
-        for (let i = 0; i < 4; i++) {
-          ctx.fillRect(screenX - tileW/2 + 8 + i * 8, screenY + 4, 1, 8);
+        
+        // Diagonal lines from top-right to bottom-left  
+        for (let i = 0; i < 3; i++) {
+          const offset = i * 6;
+          ctx.beginPath();
+          ctx.moveTo(screenX + 16 - offset, screenY + 6 + offset/2);
+          ctx.lineTo(screenX - 4 - offset, screenY + 11 + offset/2);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = '#654321';
+          ctx.stroke();
         }
         break;
         
@@ -399,6 +415,67 @@ const GameCanvas: React.FC = () => {
     }
   }, [gridToScreen]);
 
+  // Draw individual building layers for proper depth sorting
+  const drawBuildingFoundation = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
+    // Draw house shadow first
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const { screenX: shadowX, screenY: shadowY } = gridToScreen(gridX + dx, gridY + dy, 0);
+        const tileW = QUARTER_VIEW.TILE_WIDTH;
+        const tileH = QUARTER_VIEW.TILE_HEIGHT;
+        
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.beginPath();
+        ctx.moveTo(shadowX + 2, shadowY + 2);
+        ctx.lineTo(shadowX + tileW/2 + 2, shadowY + tileH/2 + 2);
+        ctx.lineTo(shadowX + 2, shadowY + tileH + 2);
+        ctx.lineTo(shadowX - tileW/2 + 2, shadowY + tileH/2 + 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    
+    // Foundation blocks (height 0.5)
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'wall', 0.5);
+      }
+    }
+  }, [gridToScreen, drawBuildingBlock]);
+
+  const drawBuildingWalls = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
+    // Wall blocks (height 1.5)
+    const wallConfigs = [
+      // Back wall
+      { dx: -1, dy: -1, type: 'wall' },
+      { dx: 0, dy: -1, type: 'wall' },
+      { dx: 1, dy: -1, type: 'wall' },
+      // Side walls with windows
+      { dx: -1, dy: 0, type: 'window' },
+      { dx: 1, dy: 0, type: 'window' },
+      { dx: -1, dy: 1, type: 'wall' },
+      { dx: 1, dy: 1, type: 'wall' },
+      // Front center door
+      { dx: 0, dy: 1, type: 'door' }
+    ];
+    
+    wallConfigs.forEach(({ dx, dy, type }) => {
+      drawBuildingBlock(ctx, gridX + dx, gridY + dy, type, 1.5);
+    });
+  }, [gridToScreen, drawBuildingBlock]);
+
+  const drawBuildingRoof = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
+    // Roof blocks (height 2.5)
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'roof', 2.5);
+      }
+    }
+    
+    // Chimney block (height 3.5)
+    drawBuildingBlock(ctx, gridX + 1, gridY - 1, 'chimney', 3.5);
+  }, [gridToScreen, drawBuildingBlock]);
+
   // Draw quarter-view house using identical tile drawing method as map tiles
   const drawQuarterViewHut = useCallback((ctx: CanvasRenderingContext2D, gridX: number, gridY: number) => {
     // Draw house shadow first
@@ -419,14 +496,14 @@ const GameCanvas: React.FC = () => {
       }
     }
     
-    // Layer 1: Foundation blocks (height 0.5) - Use drawBuildingBlock for EXACT tile size
+    // Foundation blocks (height 0.5)
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'wall', 0.5);
       }
     }
     
-    // Layer 2: Wall blocks (height 1.5) - Use drawBuildingBlock for EXACT tile size
+    // Wall blocks (height 1.5)
     const wallConfigs = [
       // Back wall
       { dx: -1, dy: -1, type: 'wall' },
@@ -445,14 +522,14 @@ const GameCanvas: React.FC = () => {
       drawBuildingBlock(ctx, gridX + dx, gridY + dy, type, 1.5);
     });
     
-    // Layer 3: Roof blocks (height 2.5) - Use drawBuildingBlock for EXACT tile size
+    // Roof blocks (height 2.5)
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         drawBuildingBlock(ctx, gridX + dx, gridY + dy, 'roof', 2.5);
       }
     }
     
-    // Chimney block (height 3.5) - Use drawBuildingBlock for EXACT tile size
+    // Chimney block (height 3.5)
     drawBuildingBlock(ctx, gridX + 1, gridY - 1, 'chimney', 3.5);
   }, [gridToScreen, drawBuildingBlock]);
 
@@ -845,7 +922,7 @@ const GameCanvas: React.FC = () => {
     // Add buildings to render queue for quarter-view depth sorting
     if (gameState.map.buildings) {
       for (const building of gameState.map.buildings) {
-        const buildingHeight = 1.5;
+        const buildingHeight = 2.5; // Use roof height for proper sorting
         const { screenY } = gridToScreen(building.x, building.y, buildingHeight);
         renderQueue.push({ type: 'building', data: building, sortY: screenY + buildingHeight * 0.01 });
       }
